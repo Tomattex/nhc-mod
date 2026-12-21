@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { usePlayerData } from "../../hooks/usePlayerData.jsx";
 import { getRoomSession } from "../game/roomSession.js";
@@ -7,51 +7,33 @@ import ChatBox from "../game/components/ChatBox.jsx";
 import GameCanvas from "../game/components/GameCanvas.jsx";
 import GameStateGUI from "../game/components/GameStateGUI.jsx";
 import RoomHeader from "../game/components/RoomHeader.jsx";
+import { downloadFile } from "../../utils/downloadFile.js";
 import { getPendingReplay, clearPendingReplay } from "./replayStore.js";
+import { createReplayEngine, FORWARDED_EVENTS } from "./replayEngine.js";
+import {
+  FRAMES_PER_SECOND, formatReplayTime, frameAtFraction, goalJumpTarget, goalMarkerClass, goalsFromMarkers,
+  matchRange, rangeFraction,
+} from "./replayTimeline.js";
+import ReplayMatches from "./ReplayMatches.jsx";
 import { t, useT } from "../../i18n/index.js";
+import "../../assets/css/replay.css";
 
 const SPEEDS = [0.25, 0.5, 1, 2, 4, 8];
 const NORMAL_SPEED_INDEX = SPEEDS.indexOf(1);
-const SEEK_STEP_MS = 5000;
+const SEEK_STEP_FRAMES = 5 * FRAMES_PER_SECOND;
 const ZOOM_VALUES = { 1: 1.0, 2: 1.25, 3: 1.5, 4: 1.75, 5: 2, 6: 2.25, 7: 2.5 };
 
-// Replay events that the renderer and the chat session both listen to.
-const FORWARDED_EVENTS = [
-  "onPlayerChat", "onAnnouncement", "onPlayerJoin", "onPlayerLeave", "onPlayerAdminChange",
-  "onPlayerTeamChange", "onAutoTeams", "onStadiumChange", "onTeamsLockChange", "onGamePauseChange",
-  "onGameStart", "onGameStop", "onGameEnd", "onScoreLimitChange", "onTimeLimitChange", "onTeamGoal",
-  "onPlayerBallKick", "onTimeIsUp", "onPlayerChatIndicatorChange", "onPositionsReset", "onKickOff",
-  "onTeamColorsChange", "onPlayerAvatarChange", "onPlayersOrderChange",
-];
-
 const noop = () => {};
-const pad2 = (n) => String(n).padStart(2, "0");
-function formatReplayTime(ms) {
-  const total = Math.max(0, Math.floor(ms / 1000));
-  return `${pad2(Math.floor(total / 60))}:${pad2(total % 60)}`;
-}
+const subscribeNothing = () => noop;
+const noIndex = () => null;
+// What the renderer gets once the replay is gone: nothing to draw.
+const EMPTY_STATE = { gameState: null };
 
+// The room list opens a replay with setPendingReplay(name, bytes) and a visit to /Replay.
 export default function ReplayPlayer() {
-  const navigate = useNavigate();
   const pending = getPendingReplay();
-  const replay = useMemo(() => {
-    if (!pending) return null;
-    try {
-      const { goalMarkers, totalFrames } = window.API.Replay.readAll(pending.data);
-      return { ...pending, goalMarkers, totalFrames };
-    } catch (error) {
-      return { error };
-    }
-  }, [pending]);
-
-  if (!replay) return <Navigate to="/RoomList" replace />;
-  if (replay.error) {
-    return <ReplayError message={String(replay.error?.message ?? replay.error)} onClose={() => {
-      clearPendingReplay();
-      navigate("/RoomList");
-    }} />;
-  }
-  return <ReplayView replay={replay} />;
+  if (!pending) return <Navigate to="/RoomList" replace />;
+  return <ReplayView replay={pending} />;
 }
 
 function ReplayError({ message, onClose }) {
@@ -75,19 +57,23 @@ function ReplayView({ replay }) {
   const playerRef = useRef(player);
   useEffect(() => { playerRef.current = player; });
 
-  const readerRef = useRef(null);
+  const engineRef = useRef(null);
   const rendererRef = useRef(null);
   const canvasRef = useRef(null);
   const chatInputRef = useRef(null);
   const progressRef = useRef(null);
   const tooltipRef = useRef(null);
   const timebarRef = useRef(null);
-  const seekingRef = useRef(false);
-  const playingRef = useRef(true);
   const speedIndexRef = useRef(NORMAL_SPEED_INDEX);
+  // The frames the time bar covers: the whole replay or the match being watched.
+  const rangeRef = useRef({ start: 0, end: 0 });
+  const scrubRef = useRef(null); // the pointer dragging the time bar
+  const gameStartedRef = useRef(null);
+  const matchesOpenedRef = useRef(false);
 
+  const [engine, setEngine] = useState(null);
   const [error, setError] = useState(null);
-  const [playing, setPlaying] = useState(true);
+  const [playing, setPlaying] = useState(false);
   const [speedIndex, setSpeedIndex] = useState(NORMAL_SPEED_INDEX);
   const [timeText, setTimeText] = useState(formatReplayTime(0));
   const [gameStarted, setGameStarted] = useState(false);
@@ -98,21 +84,40 @@ function ReplayView({ replay }) {
   const [timeLimit, setTimeLimit] = useState(0);
   const [scoreLimit, setScoreLimit] = useState(0);
   const [teamsLocked, setTeamsLocked] = useState(true);
+  const [matchId, setMatchId] = useState(null);
+  const [showMatches, setShowMatches] = useState(false);
+  const [exportError, setExportError] = useState(null);
+  const [scrubbing, setScrubbing] = useState(false);
+
+  // Matches, goals and progress of the analysis that runs in the background.
+  const index = useSyncExternalStore(engine ? engine.subscribeIndex : subscribeNothing, engine ? engine.getIndex : noIndex);
+  const totalFrames = engine?.totalFrames ?? 0;
+  const selectedMatch = (matchId != null && index?.matches.find((match) => match.id === matchId)) || null;
+  const range = useMemo(
+    () => (selectedMatch ? matchRange(selectedMatch) : null) ?? { start: 0, end: totalFrames },
+    [selectedMatch, totalFrames],
+  );
+  const goals = useMemo(
+    () => (selectedMatch ? selectedMatch.goals : goalsFromMarkers(engine?.goalMarkers)),
+    [selectedMatch, engine],
+  );
+  const goalsRef = useRef(goals);
+  useEffect(() => { goalsRef.current = goals; });
 
   // Stands in for a room so the renderer, chat, scoreboard and room view can read the replay's state.
   const roomRef = useRef(null);
   if (!roomRef.current) {
-    const reader = () => readerRef.current;
+    const state = () => engineRef.current?.state ?? null;
     roomRef.current = {
-      get state() { return reader()?.state ?? null; },
-      get gameState() { return reader()?.gameState ?? null; },
-      get players() { return reader()?.state.players ?? []; },
-      get name() { return reader()?.state.name ?? ""; },
-      get stadium() { return reader()?.state.stadium ?? null; },
+      get state() { return state(); },
+      get gameState() { return state()?.gameState ?? null; },
+      get players() { return state()?.players ?? []; },
+      get name() { return state()?.name ?? ""; },
+      get stadium() { return state()?.stadium ?? null; },
       currentPlayerId: -1,
       isHost: true, // keeps the network graph hidden: a replay has no connection
-      getPlayer: (id) => reader()?.state.getPlayer(id) ?? null,
-      extrapolate: (ms) => reader().extrapolate(ms),
+      getPlayer: (id) => state()?.getPlayer(id) ?? null,
+      extrapolate: (ms) => engineRef.current?.extrapolate(ms) ?? EMPTY_STATE,
       isRecording: () => false,
       setChatIndicatorActive: noop,
       _onVariableValueChange: (addon, name, oldValue, newValue) =>
@@ -122,8 +127,7 @@ function ReplayView({ replay }) {
   const session = useMemo(() => getRoomSession(roomRef.current, API, { showControls: false }), [API]);
 
   const syncRoomInfo = useCallback(() => {
-    const room = roomRef.current;
-    const state = room.state;
+    const state = engineRef.current?.state;
     if (!state) return;
     setPlayers([...state.players]);
     setRoomName(state.name || replay.name);
@@ -131,52 +135,12 @@ function ReplayView({ replay }) {
     setTimeLimit(state.timeLimit);
     setScoreLimit(state.scoreLimit);
     setTeamsLocked(state.teamsLocked);
-    setGameStarted(!!room.gameState);
-    setShowRoomView(!room.gameState);
+    const started = !!state.gameState;
+    setGameStarted(started);
+    // Like a game starting or stopping; otherwise the room view stays as the player left it.
+    if (started !== gameStartedRef.current) setShowRoomView(!started);
+    gameStartedRef.current = started;
   }, [replay.name]);
-
-  // Speed changes wait for a seek to finish: setSpeed would wake the event callbacks the seek muted.
-  const applySpeed = useCallback(() => {
-    const reader = readerRef.current;
-    if (!reader || seekingRef.current) return;
-    reader.setSpeed(playingRef.current ? SPEEDS[speedIndexRef.current] : 0);
-  }, []);
-
-  const seek = useCallback((ms) => {
-    const reader = readerRef.current;
-    if (!reader) return;
-    const target = Math.max(0, Math.min(reader.length(), ms));
-    // Rewinding replays everything from the start with events muted: drop the chat that would repeat.
-    if (target < reader.getTime()) session.clear();
-    seekingRef.current = true;
-    reader.setTime(target);
-  }, [session]);
-
-  const setPlayingState = useCallback((value) => {
-    playingRef.current = value;
-    setPlaying(value);
-  }, []);
-
-  const togglePlay = useCallback(() => {
-    const reader = readerRef.current;
-    if (!reader) return;
-    if (playingRef.current) {
-      setPlayingState(false);
-    } else {
-      if (reader.getTime() >= reader.length()) seek(0);
-      setPlayingState(true);
-    }
-    applySpeed();
-  }, [applySpeed, seek, setPlayingState]);
-
-  const changeSpeed = useCallback((step) => {
-    const next = Math.max(0, Math.min(SPEEDS.length - 1, speedIndexRef.current + step));
-    speedIndexRef.current = next;
-    setSpeedIndex(next);
-    applySpeed();
-  }, [applySpeed]);
-
-  const restart = useCallback(() => seek(0), [seek]);
 
   const leave = useCallback(() => {
     clearPendingReplay();
@@ -187,38 +151,45 @@ function ReplayView({ replay }) {
     setPlayerField("renderer", { ...playerRef.current.renderer, zoomCoeff });
   }, [setPlayerField]);
 
-  // Reader, renderer and their teardown.
+  // Engine, renderer and their teardown.
   useEffect(() => {
     const canvas = canvasRef.current;
     const room = roomRef.current;
     let cancelled = false;
-    let reader;
-    const callbacks = {};
+    let created = null;
+    const listener = {};
     for (const name of FORWARDED_EVENTS) {
       const sessionHandler = "onAfter" + name.slice(2);
-      callbacks[name] = (...args) => {
+      listener[name] = (...args) => {
         rendererRef.current?.[name]?.(...args);
         room[sessionHandler]?.(...args);
       };
     }
     try {
-      reader = API.Replay.read(replay.data, callbacks, {});
+      created = createReplayEngine(API, replay.data, {
+        listener,
+        onPlayingChange: setPlaying,
+        onSeek: ({ to, layoutChanged, chatChanged }) => {
+          // The renderer and the chat missed the events skipped over: rebuild what changed.
+          if (layoutChanged) {
+            const renderer = rendererRef.current;
+            if (created.gameState) renderer?.onGameStart?.();
+            else renderer?.onGameStop?.();
+          }
+          if (chatChanged) session.replace(created.chatAt(to));
+          syncRoomInfo();
+        },
+      });
     } catch (err) {
       setError(String(err?.message ?? err));
       return;
     }
-    readerRef.current = reader;
-    reader.onEnd = () => setPlayingState(false);
-    reader.onDestinationTimeReached = () => {
-      seekingRef.current = false;
-      // The renderer missed the events skipped over: rebuild it from the state that was reached.
-      const renderer = rendererRef.current;
-      if (reader.gameState) renderer?.onGameStart?.();
-      else renderer?.onGameStop?.();
-      syncRoomInfo();
-      applySpeed();
-    };
+    engineRef.current = created;
+    rangeRef.current = { start: 0, end: created.totalFrames };
+    created.setSpeed(SPEEDS[speedIndexRef.current]);
+    session.replace(created.chatAt(created.frame));
     syncRoomInfo();
+    setEngine(created);
     canvas.focus();
 
     createGameRenderer(API, canvas, playerRef.current.renderer, { isCancelled: () => cancelled })
@@ -231,18 +202,16 @@ function ReplayView({ replay }) {
       })
       .catch((err) => console.error("Renderer init error:", err));
 
-    playingRef.current = true;
-    applySpeed();
+    created.play();
 
     return () => {
       cancelled = true;
       rendererRef.current?.finalize();
       rendererRef.current = null;
-      reader.destroy();
-      readerRef.current = null;
+      engineRef.current = null;
+      created.destroy();
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [replay]);
+  }, [API, replay, session, syncRoomInfo]);
 
   // Room view, player list and limits follow the replay's events.
   useEffect(() => {
@@ -258,43 +227,126 @@ function ReplayView({ replay }) {
       onAfterScoreLimitChange: setScoreLimit,
       onAfterTimeLimitChange: setTimeLimit,
       onAfterGameStart: () => {
+        gameStartedRef.current = true;
         setGameStarted(true);
         setShowRoomView(false);
       },
       onAfterGameStop: () => {
+        gameStartedRef.current = false;
         setGameStarted(false);
         setShowRoomView(true);
       },
     });
   }, [session]);
 
-  // Time label and progress bar, polled once per frame without re-rendering every frame.
+  // Plays the replay and moves the time label and progress bar, once per frame without re-rendering.
   useEffect(() => {
+    if (!engine) return;
     let raf;
     let lastText = null;
-    const tick = () => {
-      raf = requestAnimationFrame(tick);
-      const reader = readerRef.current;
-      if (!reader) return;
-      const time = reader.getTime();
-      const length = reader.length();
-      if (progressRef.current) progressRef.current.style.width = `${length ? Math.min(100, (time / length) * 100) : 0}%`;
-      const text = formatReplayTime(time);
+    const loop = (time) => {
+      raf = requestAnimationFrame(loop);
+      engine.tick(time, !!scrubRef.current);
+      const range = rangeRef.current;
+      const frame = engine.displayFrame;
+      if (progressRef.current) progressRef.current.style.width = `${rangeFraction(frame, range) * 100}%`;
+      const text = formatReplayTime(frame - range.start);
       if (text !== lastText) {
         lastText = text;
         setTimeText(text);
       }
     };
-    tick();
+    raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
+  }, [engine]);
+
+  // More than one match in the file: show them (once; then it is the player's call).
+  const matchCount = index?.matches.length ?? 0;
+  useEffect(() => {
+    if (matchCount < 2 || matchesOpenedRef.current) return;
+    matchesOpenedRef.current = true;
+    setShowMatches(true);
+  }, [matchCount]);
+
+  const seek = useCallback((frame) => engineRef.current?.seek(frame), []);
+  const seekBy = useCallback((frames) => {
+    const engine = engineRef.current;
+    if (engine) engine.seek(engine.displayFrame + frames);
   }, []);
+  const restart = useCallback(() => seek(rangeRef.current.start), [seek]);
+
+  const togglePlay = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    if (engine.playing) engine.pause();
+    else engine.play();
+  }, []);
+
+  const changeSpeed = useCallback((step) => {
+    const next = Math.max(0, Math.min(SPEEDS.length - 1, speedIndexRef.current + step));
+    speedIndexRef.current = next;
+    setSpeedIndex(next);
+    engineRef.current?.setSpeed(SPEEDS[next]);
+  }, []);
+
+  const stepFrame = useCallback((direction) => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    if (direction > 0) engine.stepForward();
+    else engine.stepBackward();
+  }, []);
+
+  const jumpToGoal = useCallback((direction) => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    const target = goalJumpTarget(goalsRef.current, engine.displayFrame, direction, rangeRef.current);
+    if (target != null) engine.seek(target);
+  }, []);
+
+  const toggleMatches = useCallback(() => {
+    matchesOpenedRef.current = true;
+    setShowMatches((prev) => !prev);
+  }, []);
+  const closeMatches = useCallback(() => setShowMatches(false), []);
+
+  // Watches one match alone (null: the whole replay again).
+  const selectMatch = useCallback((id) => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    const match = id == null ? null : engine.getIndex()?.matches.find((m) => m.id === id);
+    const matchFrames = matchRange(match);
+    if (id != null && !matchFrames) return; // still being analyzed
+    const nextRange = matchFrames ?? { start: 0, end: engine.totalFrames };
+    rangeRef.current = nextRange;
+    engine.setRange(nextRange.start, nextRange.end);
+    setMatchId(id);
+    setExportError(null);
+    if (matchFrames) {
+      engine.seek(matchFrames.start);
+      engine.play();
+    }
+  }, []);
+
+  const exportMatch = useCallback((match) => {
+    const engine = engineRef.current;
+    const frames = matchRange(match);
+    if (!engine || !frames) return;
+    try {
+      const data = engine.exportRange(frames.start, frames.end);
+      const baseName = replay.name.replace(/\.hbr2?$/i, "") || "replay";
+      downloadFile(`${baseName}-match${match.id}.hbr2`, "octet/stream", data);
+      setExportError(null);
+    } catch (err) {
+      setExportError(t("Could not export the match ({error}).", { error: err?.message ?? err }));
+    }
+  }, [replay.name]);
 
   // Keyboard and mouse wheel.
   useEffect(() => {
     const canvas = canvasRef.current;
     const onKeyDown = (e) => {
-      const reader = readerRef.current;
-      if (!reader || e.target?.tagName === "INPUT" || e.target?.tagName === "TEXTAREA") return;
+      const engine = engineRef.current;
+      if (!engine || e.target?.tagName === "INPUT" || e.target?.tagName === "TEXTAREA") return;
       switch (e.code) {
         case "Space":
           e.preventDefault();
@@ -302,11 +354,11 @@ function ReplayView({ replay }) {
           break;
         case "ArrowLeft":
           e.preventDefault();
-          seek(reader.getTime() - SEEK_STEP_MS);
+          seekBy(-SEEK_STEP_FRAMES);
           break;
         case "ArrowRight":
           e.preventDefault();
-          seek(reader.getTime() + SEEK_STEP_MS);
+          seekBy(SEEK_STEP_FRAMES);
           break;
         case "ArrowUp":
           e.preventDefault();
@@ -316,8 +368,27 @@ function ReplayView({ replay }) {
           e.preventDefault();
           changeSpeed(-1);
           break;
+        case "Comma":
+          stepFrame(-1);
+          break;
+        case "Period":
+          stepFrame(1);
+          break;
+        case "PageUp":
+        case "BracketLeft":
+          e.preventDefault();
+          jumpToGoal(-1);
+          break;
+        case "PageDown":
+        case "BracketRight":
+          e.preventDefault();
+          jumpToGoal(1);
+          break;
+        case "KeyM":
+          if (!e.repeat) toggleMatches();
+          break;
         case "Escape":
-          if (reader.gameState) setShowRoomView((prev) => !prev);
+          if (engine.gameState) setShowRoomView((prev) => !prev);
           break;
         case "NumpadAdd":
         case "NumpadSubtract":
@@ -343,31 +414,45 @@ function ReplayView({ replay }) {
       canvas.removeEventListener("wheel", onWheel);
       canvas.removeEventListener("contextmenu", onContextMenu);
     };
-  }, [togglePlay, seek, changeSpeed, saveZoom]);
+  }, [togglePlay, seekBy, changeSpeed, stepFrame, jumpToGoal, toggleMatches, saveZoom]);
 
-  const timeAtPointer = (e) => {
+  // Time bar: the tooltip tells the time under the pointer; pressing and dragging seeks as it moves.
+  const pointerTarget = (e) => {
     const rect = timebarRef.current.getBoundingClientRect();
-    const fraction = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    return { fraction, ms: fraction * (readerRef.current?.length() ?? 0), x: e.clientX - rect.left };
+    const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+    return { x, frame: frameAtFraction(rect.width ? x / rect.width : 0, rangeRef.current) };
   };
-  const onTimebarClick = (e) => seek(timeAtPointer(e).ms);
-  const onTimebarMove = (e) => {
+  const showTimeTooltip = ({ x, frame }) => {
     const tooltip = tooltipRef.current;
     if (!tooltip) return;
-    const { ms, x } = timeAtPointer(e);
-    tooltip.textContent = formatReplayTime(ms);
+    tooltip.textContent = formatReplayTime(frame - rangeRef.current.start);
     tooltip.style.left = `${x - tooltip.offsetWidth / 2}px`;
   };
+  const onTimebarPointerDown = (e) => {
+    if (e.button !== 0 || !engineRef.current) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    scrubRef.current = e.pointerId;
+    setScrubbing(true);
+    const target = pointerTarget(e);
+    showTimeTooltip(target);
+    seek(target.frame);
+  };
+  const onTimebarPointerMove = (e) => {
+    const target = pointerTarget(e);
+    showTimeTooltip(target);
+    if (scrubRef.current === e.pointerId) seek(target.frame);
+  };
+  const onTimebarPointerUp = (e) => {
+    if (scrubRef.current !== e.pointerId) return;
+    scrubRef.current = null;
+    setScrubbing(false);
+  };
 
-  const goalMarkers = useMemo(() => {
-    const total = replay.totalFrames;
-    if (!total) return [];
-    return replay.goalMarkers.map(({ teamId, frameNo }, i) => ({
-      key: i,
-      className: `marker k${teamId}`,
-      left: `${(frameNo / total) * 100}%`,
-    }));
-  }, [replay]);
+  const goalMarkers = useMemo(() => goals
+    .filter((goal) => goal.frame >= range.start && goal.frame <= range.end)
+    .map((goal, i) => ({ key: i, className: goalMarkerClass(goal.team), left: `${rangeFraction(goal.frame, range) * 100}%` })),
+  [goals, range]);
 
   if (error) return <ReplayError message={error} onClose={leave} />;
 
@@ -424,12 +509,36 @@ function ReplayView({ replay }) {
         </button>
       </div>
 
+      {showMatches && engine ? (
+        <ReplayMatches
+          index={index}
+          totalFrames={totalFrames}
+          selectedId={selectedMatch?.id ?? null}
+          onSelect={selectMatch}
+          onExport={exportMatch}
+          exportError={exportError}
+          onClose={closeMatches}
+        />
+      ) : null}
+
       <div className="replay-controls-view" style={{ zIndex: 3 }}>
         <button data-hook="reset" onClick={restart}>
           <i className="icon-to-start" /><span className="tooltip">{t("Restart")}</span>
         </button>
+        <button data-hook="prevgoal" className="compact" onClick={() => jumpToGoal(-1)} disabled={goalMarkers.length === 0}>
+          <i className="icon-left-dir" /><i className="icon-circle" /><span className="tooltip">{t("Previous goal")} [PgUp]</span>
+        </button>
         <button data-hook="play" onClick={togglePlay}>
           <i className={playing ? "icon-pause" : "icon-play"} /><span className="tooltip">{playing ? t("Pause") : t("Play")} [Space]</span>
+        </button>
+        <button data-hook="nextgoal" className="compact" onClick={() => jumpToGoal(1)} disabled={goalMarkers.length === 0}>
+          <i className="icon-circle" /><i className="icon-right-dir" /><span className="tooltip">{t("Next goal")} [PgDn]</span>
+        </button>
+        <button data-hook="prevframe" className="compact frame-step" onClick={() => stepFrame(-1)}>
+          <i className="icon-left-dir" /><span className="tooltip">{t("Previous frame")} [,]</span>
+        </button>
+        <button data-hook="nextframe" className="compact frame-step" onClick={() => stepFrame(1)}>
+          <i className="icon-right-dir" /><span className="tooltip">{t("Next frame")} [.]</span>
         </button>
         <button data-hook="spddn" onClick={() => changeSpeed(-1)} disabled={speedIndex === 0}>
           -<span className="tooltip">{t("Slower")} [Down]</span>
@@ -439,7 +548,15 @@ function ReplayView({ replay }) {
           +<span className="tooltip">{t("Faster")} [Up]</span>
         </button>
         <div data-hook="time">{timeText}</div>
-        <div className="timebar" data-hook="timebar" ref={timebarRef} onClick={onTimebarClick} onMouseMove={onTimebarMove}>
+        <div
+          className={`timebar${scrubbing ? " dragging" : ""}`}
+          data-hook="timebar"
+          ref={timebarRef}
+          onPointerDown={onTimebarPointerDown}
+          onPointerMove={onTimebarPointerMove}
+          onPointerUp={onTimebarPointerUp}
+          onPointerCancel={onTimebarPointerUp}
+        >
           <div className="barbg">
             <div className="bar" data-hook="progbar" ref={progressRef} />
           </div>
@@ -448,6 +565,11 @@ function ReplayView({ replay }) {
           ))}
           <div className="timetooltip" data-hook="timetooltip" ref={tooltipRef} />
         </div>
+        <button data-hook="matches" className={showMatches ? "active" : ""} onClick={toggleMatches}>
+          <i className="icon-award" />
+          <span className="label">{selectedMatch ? t("Match {n}", { n: selectedMatch.id }) : t("Matches")}</span>
+          <span className="tooltip">{t("Matches")} [M]</span>
+        </button>
         <button data-hook="leave" onClick={leave}>
           <i className="icon-logout" />{t("Leave")}
         </button>
