@@ -6,6 +6,19 @@ export default {
     language: 'english',
     theme: 'classic',
     extrapolation: 0,
+    // Clips: replays of the last seconds of the room (src/features/clips).
+    // enabled: keep them in memory and save one with the hotkey or the in-game button;
+    // autoGoal: save one after every goal (keeps the buffer running even when enabled is off);
+    // seconds: clip length (5-120); goalDelay: seconds kept after a goal (0-10);
+    // hotkey: KeyboardEvent.code values; folder: desktop folder ("" = Documents/Haxball Clips).
+    clips: {
+      enabled: false,
+      autoGoal: false,
+      seconds: 15,
+      goalDelay: 2,
+      hotkey: ["F8"],
+      folder: "",
+    },
     chat: {
       alwaysHide: false,
       opacity: 0.8,

@@ -1,0 +1,147 @@
+/* Clips (src/features/clips): the Clips settings tab, the saved clips list and its dialog. */
+
+/* The settings have one more tab: slimmer tabs keep them on one line, and long translations
+   wrap instead of overflowing the dialog. */
+.settings-view .tabs {
+    flex-wrap: wrap;
+    row-gap: 2px
+}
+
+.settings-view .tabs button {
+    padding-left: 10px;
+    padding-right: 10px
+}
+
+.clips-tab .clips-note {
+    font-size: 12px;
+    color: var(--text-secondary)
+}
+
+.clips-tab .clips-note.warning {
+    color: var(--text-admin)
+}
+
+.clips-tab .clips-note i {
+    margin-right: 4px
+}
+
+.clips-tab .clips-folder .label-input {
+    flex: 1;
+    min-width: 0
+}
+
+.clips-tab .clips-folder .file-btn {
+    flex: 0 0 auto;
+    margin-left: 6px
+}
+
+.clips-tab .clips-folder .file-btn label {
+    white-space: nowrap
+}
+
+/* Laid out like the stadium picker: the list, and a column of buttons on its right. */
+.clips-browser {
+    display: flex;
+    flex-direction: column;
+    min-height: 0
+}
+
+.clips-browser .clips-splitter {
+    display: flex;
+    flex-direction: row;
+    height: 170px;
+    min-height: 0
+}
+
+.clips-browser .list {
+    -webkit-user-select: none;
+    user-select: none;
+    flex: 1;
+    min-width: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background-color: var(--bg-secondary);
+    border-radius: 5px
+}
+
+.clips-browser .list>.elem {
+    display: flex;
+    align-items: baseline;
+    line-height: 22px;
+    padding: 0 6px;
+    white-space: nowrap;
+    cursor: default
+}
+
+.clips-browser .list>.elem:hover {
+    background-color: var(--bg-hover)
+}
+
+.clips-browser .list>.elem.selected {
+    background-color: var(--bg-selected)
+}
+
+.clips-browser .clip-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
+.clips-browser .clip-meta {
+    flex: 0 0 auto;
+    margin-left: 8px;
+    font-size: 11px;
+    color: var(--text-secondary)
+}
+
+.clips-browser .clips-empty {
+    padding: 6px;
+    color: var(--text-muted)
+}
+
+.clips-browser .buttons {
+    display: flex;
+    flex-direction: column;
+    margin-left: 6px;
+    flex: 0 0 110px
+}
+
+.clips-browser .buttons>:not(:last-child) {
+    margin-bottom: 6px
+}
+
+.clips-browser .buttons .spacer {
+    flex: 1;
+    margin: 0
+}
+
+.clips-browser .clips-error {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--btn-danger-hover);
+    overflow-wrap: anywhere
+}
+
+.clips-view {
+    width: 480px;
+    max-width: calc(100vw - 20px);
+    height: 100%;
+    max-height: 400px;
+    position: relative
+}
+
+.clips-view .clips-browser {
+    flex: 1
+}
+
+.clips-view .clips-browser .clips-splitter {
+    flex: 1;
+    height: auto
+}
+
+/* The in-game bar is at the top of the screen: show the Clip button's tooltip below it. */
+.game-view>.buttons [data-hook=clip] .tooltip {
+    bottom: auto;
+    top: 130%
+}

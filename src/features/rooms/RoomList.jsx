@@ -12,6 +12,8 @@ import { DISTANCE_LIMITS, defaultDescending, filterAndSortRooms } from "./roomLi
 import PluginButtons from "../plugins/PluginButtons.jsx";
 import { emit as emitClientEvent } from "../plugins/clientPlugins.js";
 import { t, useT } from "../../i18n/index.js";
+import ClipsDialog from "../clips/ClipsDialog.jsx";
+import { getClipStore } from "../clips/clipFiles.js";
 
 const RoomListItem = memo(({ room, isSelected, onClick, onDoubleClick }) => {
   useT();
@@ -213,6 +215,11 @@ function RoomList() {
     }
   }, [navigate]);
   const goToSandbox = useCallback(() => navigate('/CreateSandbox'), [navigate]);
+  // Saved clips are files in a folder, so they can only be listed on desktop.
+  const showClips = useCallback(() => {
+    setPopupProps({});
+    setPopupComponent(() => ClipsDialog);
+  }, []);
 
   useEffect(() => {
     refresh();
@@ -397,6 +404,12 @@ function RoomList() {
                     onChange={openReplay}
                   ></input>
                 </div>
+                {getClipStore().hasFolder && (
+                  <button onClick={showClips} data-hook="clips">
+                    <i className="icon-star"></i>
+                    <div>{t("Clips")}</div>
+                  </button>
+                )}
                 <button onClick={handleSettings} data-hook="settings">
                   <i className="icon-cog"></i>
                   <div>{t("Settings")}</div>

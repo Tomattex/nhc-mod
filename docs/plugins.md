@@ -253,6 +253,8 @@ module.exports.client = function (app) {
   variables), so set things up in its callbacks or `initialize`, not when it is created.
 - Its callbacks only run while the plugin is enabled, the same as the client part.
 - The current room is always `app.room`: no need to keep it from the room part.
+- The client's clips (Settings → Clips) use the room's only replay recorder while they are on, but
+  `room.startRecording`, `stopRecording` and `isRecording` keep working the same for plugins.
 
 Want something that is not here? Open an issue describing the plugin you want to write: new events
 and actions are added when a plugin needs them.
