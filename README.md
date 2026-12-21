@@ -10,6 +10,7 @@ A custom desktop client for [HaxBall](https://www.haxball.com/) built with React
 - **Theming System** — Choose from 3 built-in themes (Classic, Midnight, Emerald) or create your own with a visual editor
 - **Theme Import/Export** — Share custom themes as JSON files
 - **Multi-language Support** — Localization system with language loaders
+- **Profiles** — Keep several auths, each with its own settings (nick, flag, avatar, language, theme, keys, video, sound, plugins); switch, duplicate, export and import them from the nick screen, the room list or Settings → Misc
 - **High-Performance Rendering (WebGPU)** — 
 The client includes a custom PIXI.js renderer that supports both WebGL and the newer **WebGPU** API. WebGPU can offer significantly better performance and lower CPU usage on supported hardware.
 

@@ -63,19 +63,25 @@ export async function saveAvatar(file) {
   const type = sniffImageType(bytes);
   if (!type) throw Object.assign(new Error("Not an image"), { code: "notImage" });
   const hash = await sha256hex(bytes);
-  // Only one avatar is kept: the previous one is replaced.
-  await run("readwrite", (store) => {
-    store.clear();
-    return store.put(new Blob([bytes], { type }), hash);
-  });
+  // Each profile can have its own avatar, so the others are kept: pruneAvatars() deletes the ones
+  // no profile uses any more.
+  await run("readwrite", (store) => store.put(new Blob([bytes], { type }), hash));
   return PREFIX + hash;
 }
 
-export async function deleteAvatars() {
+// Deletes every stored avatar but the ones referenced in `keep` (the avatars of all the profiles).
+export async function pruneAvatars(keep) {
+  const hashes = new Set([...keep].filter(isAvatarRef).map((ref) => ref.slice(PREFIX.length)));
   try {
-    await run("readwrite", (store) => store.clear());
+    await run("readwrite", (store) => {
+      const req = store.getAllKeys();
+      req.onsuccess = () => {
+        for (const key of req.result) if (!hashes.has(key)) store.delete(key);
+      };
+      return req;
+    });
   } catch (e) {
-    console.warn("Could not clear the stored avatar", e);
+    console.warn("Could not delete the unused avatars", e);
   }
 }
 

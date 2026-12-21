@@ -123,7 +123,7 @@ Returns a function that removes the handler.
 | `languageChanged` | `{ language }` | The language changed (`"english"`, `"spanish"`, `"portuguese"`, `"turkish"`). |
 | `screenChanged` | `{ screen, previous }` | The player went to another screen (see `app.screen`). *(v2)* |
 | `ping` | `{ ping, median, max }` | A new ping measure in a room you joined (not as host), in ms. `ping` is negative for a lost packet. *(v2)* |
-| `avatarChanged` | `{ avatar }` | The player picked another avatar picture or GIF in Settings → Misc, or cleared it (`avatar` is `null`). Read it with `app.getMyAvatar()`. *(v3)* |
+| `avatarChanged` | `{ avatar }` | The player picked another avatar picture or GIF in Settings → Misc, cleared it (`avatar` is `null`), or switched to a profile with another avatar. Read it with `app.getMyAvatar()`. *(v3)* |
 
 Game events (a goal, the game starting or stopping, a stadium change, a pause...) come to the
 room part, as `onTeamGoal`, `onGameStart`, `onStadiumChange`... See

@@ -4,10 +4,12 @@ import AuthSetter from "./MiscComponents/AuthSetter";
 import AvatarSelector from "./MiscComponents/AvatarSelector";
 import { languageLoaders } from "../../utils/languageLoaders";
 import { setLanguage } from "../../i18n/index.js";
-import { deleteAvatars, resolveAvatarUrl, saveAvatar } from "../../features/avatar/avatarStore.js";
+import { resolveAvatarUrl, saveAvatar } from "../../features/avatar/avatarStore.js";
 import { emit } from "../../features/plugins/clientPlugins.js";
+import { usePlayerData } from "../../hooks/usePlayerData.jsx";
 
 export default function MiscContent({ player, setPlayerField, roomRef }) {
+  const { profiles } = usePlayerData();
   const selectedFlag = (flag) => {
     setPlayerField("geo", { ...player.geo, flag});
   };
@@ -37,8 +39,8 @@ export default function MiscContent({ player, setPlayerField, roomRef }) {
   };
   // file: the picked File, or null to clear. Throws when the file cannot be used (AvatarSelector shows it).
   const selectedAvatar = async (file) => {
+    // The previous picture is deleted once no profile uses it (PlayerDataProvider).
     const ref = file ? await saveAvatar(file) : null;
-    if (!file) await deleteAvatars();
     const url = await resolveAvatarUrl(ref);
     setPlayerField("renderer", { ...player.renderer, "playerAvatarTexturePath": ref });
     if (roomRef?.renderer) roomRef.renderer.playerAvatarTexturePath = url;
@@ -54,9 +56,10 @@ export default function MiscContent({ player, setPlayerField, roomRef }) {
         gap: "10px",
       }}
     >
-      <FlagSelector onSelect={selectedFlag} />
-      <LanguageSelector onSelect={selectedLang} />
-      <AuthSetter></AuthSetter>
+      {/* They only read the setting when they appear: shown again for another profile. */}
+      <FlagSelector key={`flag-${profiles.currentId}`} onSelect={selectedFlag} />
+      <LanguageSelector key={`language-${profiles.currentId}`} onSelect={selectedLang} />
+      <AuthSetter inRoom={!!roomRef} />
       <AvatarSelector onSelect={selectedAvatar} selected={player.renderer.playerAvatarTexturePath||null}/>
     </div>
   );
