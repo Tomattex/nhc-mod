@@ -6,6 +6,7 @@ import SettingsPopup from "../../components/SettingsPopup.jsx";
 import Popup from "../../components/Popup.jsx";
 import InputDialog from "../../components/InputDialog.jsx";
 import ConfirmDialog from "../../components/ConfirmDialog.jsx";
+import ProfilesDialog from "../profiles/ProfilesDialog.jsx";
 import { usePlayerData } from "../../hooks/usePlayerData.jsx";
 import { setPendingReplay } from "../replay/replayStore.js";
 import { DISTANCE_LIMITS, defaultDescending, filterAndSortRooms } from "./roomListView.js";
@@ -196,6 +197,10 @@ function RoomList() {
     }
   }, [player.geo]);
   const goToNameForm = useCallback(() => navigate('/'), [navigate]);
+  const handleProfiles = useCallback(() => {
+    setPopupProps({});
+    setPopupComponent(() => ProfilesDialog);
+  }, []);
   const [replayError, setReplayError] = useState(null);
   const closeReplayError = useCallback(() => setReplayError(null), []);
   const openReplay = useCallback(async (e) => {
@@ -404,6 +409,10 @@ function RoomList() {
                 <button onClick={goToNameForm} data-hook="changenick">
                   <i className="icon-cw"></i>
                   <div>{t("Change Nick")}</div>
+                </button>
+                <button onClick={handleProfiles} data-hook="profiles">
+                  <i className="icon-menu"></i>
+                  <div>{t("Profiles")}</div>
                 </button>
               </div>
             </div>

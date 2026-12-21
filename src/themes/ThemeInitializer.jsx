@@ -1,5 +1,15 @@
-import { ThemeProvider } from './ThemeContext.jsx';
+import { useEffect } from 'react';
+import { ThemeProvider, useTheme } from './ThemeContext.jsx';
 import { usePlayerData } from '../hooks/usePlayerData.jsx';
+
+// Applies the saved theme when it changes from outside the theme settings: another profile.
+function ThemeFollower({ themeId }) {
+  const { switchTheme } = useTheme();
+  useEffect(() => {
+    switchTheme(themeId);
+  }, [themeId, switchTheme]);
+  return null;
+}
 
 /**
  * Bridge component that reads the saved theme ID from player data
@@ -8,8 +18,10 @@ import { usePlayerData } from '../hooks/usePlayerData.jsx';
  */
 export default function ThemeInitializer({ children }) {
   const { player } = usePlayerData();
+  const themeId = player?.theme || 'classic';
   return (
-    <ThemeProvider initialThemeId={player?.theme || 'classic'}>
+    <ThemeProvider initialThemeId={themeId}>
+      <ThemeFollower themeId={themeId} />
       {children}
     </ThemeProvider>
   );

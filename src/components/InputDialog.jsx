@@ -9,6 +9,7 @@ import { t } from "../i18n/index.js";
  *  - title:       Dialog heading (string)
  *  - message:     Description text (string, optional)
  *  - placeholder: Input placeholder (string, optional)
+ *  - initialValue: Text the input starts with (string, optional)
  *  - submitText:  Label for the confirm button (default "OK")
  *  - cancelText:  Label for the cancel button (default "Cancel")
  *  - inputType:   "text" | "password" (default "text")
@@ -21,6 +22,7 @@ export default function InputDialog({
   title = t("Input"),
   message,
   placeholder = "",
+  initialValue = "",
   submitText = t("OK"),
   cancelText = t("Cancel"),
   inputType = "text",
@@ -29,7 +31,7 @@ export default function InputDialog({
   onClose,
   setCloseGuard,
 }) {
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(initialValue);
   const inputRef = useRef(null);
 
   const handleCancel = onCancel || onClose;
