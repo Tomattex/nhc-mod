@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePlayerData } from "../../hooks/usePlayerData.jsx";
 import ConfirmDialog from "../../components/ConfirmDialog.jsx";
 import { downloadFile } from "../../utils/downloadFile.js";
-import { copyText } from "../../utils/clipboard.js";
+import { copyText } from "../../utils/copyText.js";
 import { t, useT } from "../../i18n/index.js";
 import KitCanvas from "./KitCanvas.jsx";
 import {
