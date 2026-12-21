@@ -265,6 +265,37 @@ test('goal clips are due goalDelay seconds after the goal and end there', async 
   }
 });
 
+test('a goal clip still waiting when the game stops is saved then, with the goal in it', async () => {
+  const sb = sandbox();
+  try {
+    const due = [];
+    const recorder = createClipRecorder(sb, Replay, {
+      seconds: 3,
+      goalDelay: 10,
+      autoGoal: true,
+      onGoalClip: (goalFrame) => due.push({ goalFrame, at: sb.currentFrameNo, clip: Replay.readAll(recorder.buildClip()) }),
+    });
+    recorder.start();
+    await run(sb, 250, () => recorder.tick());
+    const goalFrame = sb.currentFrameNo;
+    recorder.onGoal();
+    await run(sb, 60, () => recorder.tick());
+    assert.equal(due.length, 0, 'not due yet');
+    const stopFrame = sb.currentFrameNo;
+    recorder.flushGoal();
+    assert.equal(due.length, 1);
+    assert.equal(due[0].goalFrame, goalFrame);
+    assert.equal(due[0].at, stopFrame, 'saved right away');
+    assert.ok(stopFrame - goalFrame < due[0].clip.totalFrames, 'the clip reaches back to the goal');
+    recorder.flushGoal();
+    recorder.tick();
+    assert.equal(due.length, 1, 'only once');
+    recorder.destroy();
+  } finally {
+    sb.destroy();
+  }
+});
+
 test('stopping while Rec is on waits for the recording, which stays complete', async () => {
   const sb = sandbox();
   try {

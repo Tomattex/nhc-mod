@@ -84,6 +84,7 @@ export function useClips(roomRef, session, API, clipsSetting) {
         recorder.tick();
       },
       onAfterTeamGoal: () => recorder.onGoal(),
+      onAfterGameStop: () => recorder.flushGoal(),
     });
     return () => {
       unsubscribe();

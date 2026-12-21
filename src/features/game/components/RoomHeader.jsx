@@ -46,7 +46,7 @@ export default React.memo(function RoomHeader({
             <button data-hook="rand-btn" hidden={!isAdmin} onClick={() => safeRoom?.randTeams()}>{t("Rand")}</button>
             <button data-hook="lock-btn" hidden={!isAdmin} onClick={() => safeRoom?.lockTeams()}><i className={`icon-lock${teamsLocked ? '' : '-open'}`}></i>{t("Lock")}</button>
             <button data-hook="reset-all-btn" hidden={!isAdmin} disabled="" onClick={() => safeRoom?.resetTeams()}>{t("Reset")}</button>
-            <button data-hook="kits-btn" onClick={handleKits}>{t("Kits")}</button>
+            <button data-hook="kits-btn" hidden={!handleKits} onClick={handleKits}>{t("Kits")}</button>
           </div>
           <PlayerListView
             players={players}

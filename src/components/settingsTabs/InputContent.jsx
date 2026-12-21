@@ -55,6 +55,8 @@ export default function InputContent({ player, setPlayerField }) {
   const handleKeyDown = useCallback((event) => {
     if (!waitingForKey) return;
     event.preventDefault();
+    // The key being bound must not also act in the room (e.g. the clip hotkey).
+    event.stopImmediatePropagation();
     bindKey(event.code);
   }, [waitingForKey, bindKey]);
 
@@ -79,11 +81,11 @@ export default function InputContent({ player, setPlayerField }) {
 
   useEffect(() => {
     if (waitingForKey) {
-      window.addEventListener("keydown", handleKeyDown);
+      window.addEventListener("keydown", handleKeyDown, true);
       window.addEventListener("mousedown", handleMouseDown);
       window.addEventListener("contextmenu", handleContextMenu);
       return () => {
-        window.removeEventListener("keydown", handleKeyDown);
+        window.removeEventListener("keydown", handleKeyDown, true);
         window.removeEventListener("mousedown", handleMouseDown);
         window.removeEventListener("contextmenu", handleContextMenu);
       };

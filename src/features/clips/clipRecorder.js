@@ -208,6 +208,16 @@ export function createClipRecorder(room, Replay, options = {}) {
     }
   }
 
+  // Saves a goal clip that is still waiting for its delay. Call it when the game stops: no more
+  // ticks come after that (a winning goal stops the game 7.5 s later, room bots often sooner), and
+  // waiting for the next game would save its kickoff instead of the goal.
+  function flushGoal() {
+    if (!owner || !pendingGoal) return;
+    const { goalFrame } = pendingGoal;
+    pendingGoal = null;
+    onGoalClip?.(goalFrame);
+  }
+
   return {
     configure,
     start,
@@ -216,6 +226,7 @@ export function createClipRecorder(room, Replay, options = {}) {
     destroy: release,
     tick,
     onGoal,
+    flushGoal,
     // The buffer runs and clips can be taken (not just waiting for a manual recording to end).
     isActive: () => !!owner && !releasing,
     isHolding: () => !!owner,

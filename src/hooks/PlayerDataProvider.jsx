@@ -41,7 +41,11 @@ export default function PlayerDataProvider({ children }) {
   // used, the ones no profile uses any more are deleted. Not on start: an old avatar may be moving
   // into the store then (ClientPluginsHost).
   const deleteUnusedAvatars = useCallback((live) => {
-    pruneAvatars(store.entries(live).map((entry) => avatarOf(entry.data)));
+    const entries = store.entries(live);
+    // Without a usable index (the profiles could not be saved, e.g. localStorage full) the keep
+    // list would be empty and every avatar would go: never prune then.
+    if (!entries.some((entry) => entry.current)) return;
+    pruneAvatars([avatarOf(live), ...entries.map((entry) => avatarOf(entry.data))]);
   }, [store]);
   const avatar = avatarOf(player);
   const lastAvatarRef = useRef(avatar);
