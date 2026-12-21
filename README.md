@@ -7,6 +7,7 @@ A custom desktop client for [HaxBall](https://www.haxball.com/) built with React
 - **Custom Resolution Support** — Set any resolution, including native monitor resolutions and custom sizes
 - **Fullscreen with Resolution Override** — Change your monitor's display resolution while in fullscreen mode
 - **Unlocked FPS** — Bypass browser frame rate limits
+- **Sound Settings** — Turn each game sound on or off, set its volume, and replace it with your own sound file; HaxBall-like crowd ambience during games
 - **Theming System** — Choose from 3 built-in themes (Classic, Midnight, Emerald) or create your own with a visual editor
 - **Theme Import/Export** — Share custom themes as JSON files
 - **Multi-language Support** — Localization system with language loaders

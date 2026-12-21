@@ -1,19 +1,24 @@
 import { useState, useRef } from "react";
+import { withMasterChange } from "../../audio/soundSettings.js";
 
 export default function SoundButton({ soundInstance, setPlayerField, sound }) {
-  const [volume, setVolume] = useState(sound.gain);
+  // The volume being dragged, until it is saved on release. Otherwise it shows the saved master
+  // volume, so it stays in sync with the Sound settings.
+  const [dragVolume, setDragVolume] = useState(null);
   const [volumeAtMute, setVolumeAtMute] = useState(sound.gain);
+  const volume = dragVolume ?? sound.gain;
   const sliderRef = useRef(null);
   const containerRef = useRef(null);
 
   const applyVolume = (v) => {
-    if (soundInstance) soundInstance.gain.gain.value = v;
-    setVolume(v);
+    soundInstance?.setMaster(v);
+    setDragVolume(v);
     return v;
   };
 
   const commitVolume = (v) => {
-    setPlayerField('sound', { ...sound, gain: v });
+    setDragVolume(null);
+    setPlayerField('sound', withMasterChange(sound, { gain: v }));
   };
 
   const handleChange = (e) => {
