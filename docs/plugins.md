@@ -1,7 +1,8 @@
 # Plugins
 
 Plugins are `.js` files in the `addons/plugins` folder (Settings → Plugins → Open folder). They are
-loaded when the app starts and listed in Settings → Plugins, where they are enabled and configured.
+loaded when the app starts and listed in Settings → Plugins → **Installed**, where they are enabled,
+configured and deleted. Files can also be added there with **Add file**, or by dropping them on the tab.
 Plugins only exist in the desktop app.
 
 A plugin file can have two parts:
@@ -20,7 +21,7 @@ are defined. A plugin that only extends the client leaves it empty.
 
 ## The plugin catalog
 
-Settings → Plugins → **Explore** lists the plugins published in
+Settings → Plugins → **Catalog** lists the plugins published in
 [jerryoldson/node-haxball-client-plugins](https://github.com/jerryoldson/node-haxball-client-plugins)
 (`src/features/plugins/pluginCatalog.js`). Each plugin there is one file, `plugins/<Name>.js`, and
 gets in through a reviewed pull request. On every merge a GitHub Action checks the plugins, writes
@@ -28,6 +29,7 @@ gets in through a reviewed pull request. On every merge a GitHub Action checks t
 and publishes it with the files on GitHub Pages. The client reads that index, shows **Install** or
 **Update** (when the catalog has a newer `metadata.version`), and saves a downloaded plugin only if
 its hash is the one in the index. Updating a plugin saved under another file name replaces that file.
+Installed plugins with a newer version in the catalog show **Update available**.
 
 **Publish**, on an installed plugin, opens GitHub to propose it as a pull request: a new file with the
 code already in it, or, when the code is too long for the link or the plugin is already in the catalog,

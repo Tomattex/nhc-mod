@@ -336,33 +336,24 @@ export default function Game({ roomRef, usingCustomAPI }) {
         }
         break;
       }
-      case "store":
-        var f = room.stadium;
-        if (!f.isCustom) {
+      case "store": {
+        const stadium = room.stadium;
+        if (!stadium?.isCustom) {
           chatApi.receiveNotice(t("Can't store default stadium."));
-        } else {
-          const request = window.indexedDB.open("stadiums", 1);
-          request.onupgradeneeded = function (event) {
-            const db = event.target.result;
-            if (!db.objectStoreNames.contains("stadiums")) {
-              db.createObjectStore("stadiums", { autoIncrement: true });
-            }
-          };
-          request.onsuccess = function (event) {
-            const db = event.target.result;
-            const transaction = db.transaction(["stadiums"], "readwrite");
-            const objectStore = transaction.objectStore("stadiums");
-            const addRequest = objectStore.add(API.Utils.exportStadium(f), );
-            addRequest.onsuccess = function (event) {
-              chatApi.receiveNotice(t("Stadium stored successfully."));
-            };
-          };
-          request.onerror = function (event) {
-            chatApi.receiveNotice(t("Error occurred while storing stadium."));
-          };
-          //chatApi.receiveNotice("Not implemented to keep the web examples simple.");
+          break;
         }
+        // Into the saved stadiums of the stadium manager (Pick), which skips stadiums already saved.
+        import("../stadiums/stadiumLibrary.js")
+          .then(({ getStadiumStore }) => getStadiumStore().saveStadium(stadium))
+          .then(({ record, duplicate }) => chatApi.receiveNotice(duplicate
+            ? t("Already saved as \"{name}\".", { name: record.name })
+            : t("Stadium stored successfully.")))
+          .catch((e) => {
+            console.error("Could not store the stadium", e);
+            chatApi.receiveNotice(t("Error occurred while storing stadium."));
+          });
         break;
+      }
       default:
         // Commands added by client plugins (app.addChatCommand).
         if (!runChatCommand(tokens[0], tokens.slice(1), { room }))

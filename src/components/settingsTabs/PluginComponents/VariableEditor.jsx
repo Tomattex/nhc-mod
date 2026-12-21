@@ -85,7 +85,7 @@ function KeysField({ value, onChange }) {
       {keys.map((code) => (
         <span key={code} className="addon-key" title={code}>
           {keyLabel(code)}
-          <a onClick={() => onChange(keys.filter((k) => k !== code))} title={t("Remove")}>×</a>
+          <button type="button" className="addon-key-remove" onClick={() => onChange(keys.filter((k) => k !== code))} title={t("Remove")} aria-label={t("Remove")}>×</button>
         </span>
       ))}
       <button
@@ -145,7 +145,16 @@ function Field({ def, value, room, onChange, onRun, canRun }) {
         </button>
       );
     case T.Boolean:
-      return <i className={`addon-toggle icon-${value ? "ok" : "cancel"}`} onClick={() => onChange(!value)} />;
+      return (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={!!value}
+          aria-label={def.name}
+          className={`addon-toggle icon-${value ? "ok" : "cancel"}`}
+          onClick={() => onChange(!value)}
+        />
+      );
     case T.Integer:
       return <NumberField value={value} range={range} integer onChange={onChange} />;
     case T.CollisionFlags:
@@ -227,9 +236,9 @@ export default function VariableEditor({ def, value, room, onChange, onRun, live
       <span className="addon-variable-field">
         <Field def={def} value={value} room={room} onChange={onChange} onRun={onRun} canRun={!!liveFn} />
         {showReset && (
-          <a className="addon-reset" onClick={() => onChange(Array.isArray(def.value) ? [...def.value] : def.value)}>
+          <button type="button" className="addon-reset" onClick={() => onChange(Array.isArray(def.value) ? [...def.value] : def.value)}>
             {t("Reset")}
-          </a>
+          </button>
         )}
       </span>
     </div>

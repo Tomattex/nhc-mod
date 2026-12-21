@@ -4,6 +4,7 @@ import Game from "../game/Game.jsx";
 import useRoomCreate from "../../hooks/useRoomCreate.jsx";
 import Recaptcha from "./Recaptcha.jsx";
 import Popup from "../../components/Popup.jsx";
+import StadiumManager from "../stadiums/StadiumManager.jsx";
 import { isAndroid, solveCaptcha } from "../../platform/index.js";
 import { t, useT } from "../../i18n/index.js";
 
@@ -122,6 +123,9 @@ export default function CreateRoom() {
         <button onClick={() => setShowInRoomList(p => !p)}>
           {t("Show in room list:")} {showInRoomList ? t("Yes") : t("No")}
         </button>
+
+        {/* The saved stadiums, to import or tidy them before hosting (they are picked in the room) */}
+        <button onClick={() => setPopup({ component: StadiumManager, props: {} })}>{t("Saved stadiums")}</button>
 
         <div className="row">
           <button onClick={() => window.history.back()}>{t("Cancel")}</button>

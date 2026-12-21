@@ -12,6 +12,7 @@ import { t } from "../i18n/index.js";
  *  - submitText:  Label for the confirm button (default "OK")
  *  - cancelText:  Label for the cancel button (default "Cancel")
  *  - inputType:   "text" | "password" (default "text")
+ *  - defaultValue: Text the input starts with, selected (default "")
  *  - onSubmit:    (value: string) => void
  *  - onCancel:    () => void   (called when user cancels; falls back to onClose)
  *  - onClose:     () => void   (provided automatically by <Popup />)
@@ -24,18 +25,20 @@ export default function InputDialog({
   submitText = t("OK"),
   cancelText = t("Cancel"),
   inputType = "text",
+  defaultValue = "",
   onSubmit,
   onCancel,
   onClose,
   setCloseGuard,
 }) {
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(defaultValue);
   const inputRef = useRef(null);
 
   const handleCancel = onCancel || onClose;
 
   useEffect(() => {
     inputRef.current?.focus();
+    inputRef.current?.select();
   }, []);
 
   const handleSubmit = (e) => {

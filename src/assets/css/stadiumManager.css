@@ -1,0 +1,220 @@
+/* Stadium manager (StadiumManager.jsx): HaxBall's "Pick a stadium" list (.pick-stadium-view in
+   game.css), wider, with sections, a search box, a preview and more buttons. */
+
+/* Wraps the dialog and its rename popup without changing the layout */
+.stadium-manager-root {
+    display: contents;
+}
+
+.pick-stadium-view.stadium-manager {
+    position: relative; /* the delete confirmation covers it */
+    width: 700px;
+    max-width: calc(100vw - 20px);
+    max-height: min(480px, calc(100vh - 20px));
+}
+
+/* .pick-stadium-view keeps everything on one line; the delete confirmation wraps */
+.pick-stadium-view.stadium-manager .confirm-dialog {
+    white-space: normal;
+}
+
+.pick-stadium-view.stadium-manager.dragging {
+    outline: 2px dashed var(--text-link);
+    outline-offset: -4px;
+}
+
+.stadium-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.stadium-tabs {
+    display: flex;
+    flex: 0 0 auto;
+}
+
+.stadium-tabs > :not(:last-child) {
+    margin-right: 2px;
+}
+
+.dialog .stadium-tabs button {
+    padding: 5px 10px;
+    border-radius: 0;
+    font-size: 13px;
+}
+
+.dialog .stadium-tabs button:first-child {
+    border-radius: 5px 0 0 5px;
+}
+
+.dialog .stadium-tabs button:last-child {
+    border-radius: 0 5px 5px 0;
+}
+
+.dialog .stadium-tabs button.selected {
+    background-color: var(--btn-primary-hover);
+}
+
+.dialog .stadium-toolbar input.stadium-search {
+    flex: 1;
+    min-width: 80px;
+    height: 28px;
+}
+
+.dialog .stadium-toolbar select {
+    height: 28px;
+    cursor: pointer;
+}
+
+.stadium-manager .list {
+    min-width: 150px;
+    border-radius: 4px;
+    outline: none;
+}
+
+.stadium-manager .list:focus-visible {
+    box-shadow: inset 0 0 0 1px var(--border-input-focus);
+}
+
+.stadium-manager .list > .elem {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    cursor: default;
+}
+
+.stadium-manager .list > .elem.unreadable .stadium-name {
+    text-decoration: line-through;
+    opacity: .7;
+}
+
+.stadium-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dialog .stadium-manager button.stadium-star {
+    flex: 0 0 auto;
+    padding: 0;
+    background: none;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 22px;
+    cursor: pointer;
+}
+
+.dialog .stadium-manager button.stadium-star:hover {
+    background: none;
+    color: var(--text-primary);
+}
+
+.dialog .stadium-manager button.stadium-star.on {
+    color: var(--text-admin);
+}
+
+.stadium-empty,
+.stadium-preview-empty {
+    padding: 10px 6px;
+    font-size: 13px;
+    line-height: 1.4em;
+    white-space: normal;
+    color: var(--text-secondary);
+}
+
+.stadium-preview {
+    flex: 0 0 220px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-left: 6px;
+}
+
+.stadium-preview-canvas {
+    display: block;
+    border-radius: 4px;
+    background-color: var(--bg-secondary);
+}
+
+.stadium-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.stadium-info-name {
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: bold;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stadium-info-name.custom {
+    color: var(--text-admin);
+}
+
+.stadium-meta {
+    overflow: hidden;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-secondary);
+}
+
+.stadium-error {
+    color: var(--btn-danger-hover);
+}
+
+.stadium-hint {
+    margin-top: auto;
+    font-size: 11px;
+    white-space: normal;
+    color: var(--text-admin);
+}
+
+.pick-stadium-view.stadium-manager .buttons {
+    flex: 0 0 120px;
+    min-width: 0;
+}
+
+.dialog.stadium-manager .buttons button,
+.dialog.stadium-manager .buttons .file-btn label {
+    overflow: hidden;
+    padding: 5px 8px;
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dialog.stadium-manager .buttons button.confirm-danger:disabled {
+    background-color: var(--btn-disabled);
+}
+
+.stadium-status {
+    font-size: 12px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    color: var(--text-notice);
+}
+
+.stadium-status.error {
+    color: var(--btn-danger-hover);
+}
+
+/* Narrow screens (phones): no room for the preview */
+@media (max-width: 640px) {
+    .stadium-preview {
+        display: none;
+    }
+
+    .stadium-toolbar {
+        flex-wrap: wrap;
+    }
+}
