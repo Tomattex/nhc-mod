@@ -17,6 +17,9 @@ A custom desktop client for [HaxBall](https://www.haxball.com/) built with React
 - **Multi-language Support** — Localization system with language loaders
 - **Profiles** — Keep several auths, each with its own settings (nick, flag, avatar, language, theme, keys, video, sound, plugins); switch, duplicate, export and import them from the nick screen, the room list or Settings → Misc
 - **Clips** — Save the last seconds of the game as a replay with a hotkey (F8) or automatically after every goal; both can be turned on in Settings → Clips, where saved clips can be played again
+- **Replay Player** — Seek forward and back instantly (keyframes), scrub the time bar, step frames and jump between goals; the games inside a replay are listed separately (**Matches**, `M`), each can be watched on its own or exported as its own .hbr2
+- **Plugin Manager** — Installed and Catalog tabs with search, filters, sorting, "update available" badges, clearer errors, and .js files added by drag and drop
+- **Saved Stadiums** — Default, Saved and Favorites lists with search, map preview, rename, favorites, duplicate detection and multi-file import (**Pick** in the room view, `/store`, or **Saved stadiums** when creating a room)
 - **High-Performance Rendering (WebGPU)** — 
 The client includes a custom PIXI.js renderer that supports both WebGL and the newer **WebGPU** API. WebGPU can offer significantly better performance and lower CPU usage on supported hardware.
 
