@@ -876,6 +876,10 @@ export default function(API, params){
     };
   }
 
+  // Field background pictures (see setFieldAssets): the scale each texture is repeated at, keyed like
+  // params.images, and the background graphics with the function that draws it for the current stadium.
+  var fieldScales = { grass: 2, concrete: 2, concrete2: 2, ...params.fieldScales }, backgroundGr = null, redrawBackground = null;
+
   function regenerateNecessaryObjects({FillGradient, Matrix, Container, Graphics, Text, Sprite}, {players, gameState}){
     if (!gameState)
       return;
@@ -920,7 +924,8 @@ export default function(API, params){
       stage2.addChild(haloContainer);
       customHaloInfo = {gr, haloContainer};
     }
-    function initBackground(){
+    // index: where to put it among stage2's children (at the end when not given).
+    function initBackground(index){
       const { bgType, bgWidth, bgHeight, bgColor, bgCornerRadius, bgKickOffRadius, bgGoalLine } = stadium, gr = new Graphics();
       rendererObj.background.color = bgColor;
       if (bgType==1){
@@ -929,7 +934,7 @@ export default function(API, params){
         gr.roundRect(0, 0, 2*bgWidth, 2*bgHeight, bgCornerRadius);
         gr.fill({
           texture: texture1,
-          matrix: new Matrix().scale(2, 2),
+          matrix: new Matrix().scale(fieldScales.grass, fieldScales.grass),
           textureSpace: 'global'
         });
         gr.stroke({
@@ -962,7 +967,7 @@ export default function(API, params){
         gr.rect(0, 0, 20000, 20000);
         gr.fill({
           texture: texture3,
-          matrix: new Matrix().scale(2, 2),
+          matrix: new Matrix().scale(fieldScales.concrete2, fieldScales.concrete2),
           textureSpace: 'global'
         });
         const gr2 = new Graphics();
@@ -971,7 +976,7 @@ export default function(API, params){
         gr2.roundRect(0, 0, 2*bgWidth, 2*bgHeight, bgCornerRadius);
         gr2.fill({
           texture: texture2,
-          matrix: new Matrix().scale(2, 2),
+          matrix: new Matrix().scale(fieldScales.concrete, fieldScales.concrete),
           textureSpace: 'global'
         });
         gr2.stroke({
@@ -1009,8 +1014,12 @@ export default function(API, params){
         drawKickOff("#E18977", -delta, true);
         gr.addChild(gr2);
       }
-      stage2.addChild(gr);
+      if (index == null) stage2.addChild(gr);
+      else stage2.addChildAt(gr, index);
+      backgroundGr = gr;
     }
+    backgroundGr = null;
+    redrawBackground = initBackground;
     function initVertex(vertexObj){
       const gr = new Graphics();
       gr.stroke({
@@ -1938,6 +1947,31 @@ export default function(API, params){
     refreshNetHud();
     params.onPingChange?.(raw, median, max);
   }
+
+  // Changes the field background pictures while the renderer runs (Settings > Video).
+  // images: { grass, concrete, concrete2 } (image or canvas elements, any subset), scales: the same
+  // keys -> how much each texture is enlarged. Only the background graphics are redrawn, once.
+  this.setFieldAssets = function({ images, scales } = {}){
+    if (scales) fieldScales = { ...fieldScales, ...scales };
+    if (images) params.images = { ...params.images, ...images };
+    if (!texture1 || typeof PIXI == "undefined" || !PIXI) return; // initialize() makes the textures from params.images
+    const replaced = [];
+    // skipCache: a texture of its own, so destroying it never breaks another one made from the same element.
+    const swap = (key, texture) => {
+      if (!images?.[key]) return texture;
+      replaced.push(texture);
+      return PIXI.Texture.from(images[key], true);
+    };
+    texture1 = swap("grass", texture1);
+    texture2 = swap("concrete", texture2);
+    texture3 = swap("concrete2", texture3);
+    const previous = backgroundGr;
+    if (previous && !previous.destroyed && stage2 && previous.parent === stage2 && redrawBackground){
+      redrawBackground(stage2.getChildIndex(previous));
+      previous.destroy({ children: true });
+    }
+    replaced.forEach(texture => texture?.destroy(true));
+  };
 
   this.initialize = function(){
   var bottomEl = document.getElementsByClassName("chatbox-view")[0];

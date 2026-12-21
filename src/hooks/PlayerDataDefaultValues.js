@@ -80,6 +80,15 @@ export default {
       viewB: 3,
       opacity: 100,
     },
+    // Saved team kits (Kits manager, /kits): [{ id, name, angle, text, stripes }], see features/kits/kits.js.
+    kits: [],
+    // Field background pictures, by slot: image ("default", a built-in variant or "custom:<sha256>"),
+    // custom (the last uploaded picture) and scale. See features/game/fieldAssets.js.
+    field: {
+      grass: { image: "default", custom: null, scale: 2 },
+      hockey: { image: "default", custom: null, scale: 2 },
+      hockeyOutside: { image: "default", custom: null, scale: 2 },
+    },
     // Room list: column it is sorted by (name, players, pass, distance), direction, and the
     // distance filter in km (0 = no limit).
     roomList: {

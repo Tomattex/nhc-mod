@@ -10,6 +10,8 @@ A custom desktop client for [HaxBall](https://www.haxball.com/) built with React
 - **Sound Settings** — Turn each game sound on or off, set its volume, and replace it with your own sound file; HaxBall-like crowd ambience during games
 - **Theming System** — Choose from 3 built-in themes (Classic, Midnight, Emerald) or create your own with a visual editor
 - **Theme Import/Export** — Share custom themes as JSON files
+- **Kits Manager** — Save team kits (`/colors`), preview them as the game draws players, share them as `/colors` commands or JSON, and put them on a team in your rooms (**Kits** button in the room view, or `/kits`)
+- **Field Backgrounds** — Pick the grass and hockey field textures (built-in variants or your own pictures) and their scale in **Settings → Video**
 - **Multi-language Support** — Localization system with language loaders
 - **Profiles** — Keep several auths, each with its own settings (nick, flag, avatar, language, theme, keys, video, sound, plugins); switch, duplicate, export and import them from the nick screen, the room list or Settings → Misc
 - **Clips** — Save the last seconds of the game as a replay with a hotkey (F8) or automatically after every goal; both can be turned on in Settings → Clips, where saved clips can be played again
