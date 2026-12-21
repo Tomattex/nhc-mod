@@ -6,6 +6,7 @@ import SelectOption from "../SelectOption";
 import playerDefaultValues from "../../hooks/PlayerDataDefaultValues";
 
 import { getSupportedResolutions } from "../../utils/screenResolution";
+import FieldBackgroundSelector from "./VideoComponents/FieldBackgroundSelector.jsx";
 import { t, useT } from "../../i18n/index.js";
 
 const STRETCHED_RESOLUTIONS = [
@@ -328,6 +329,7 @@ export default function VideoContent({ player, setPlayerField, roomRef }) {
         defaultValue={playerDefaultValues.chat.height}
         onChange={(value) => chatChanged("height", value)}
       />
+      <FieldBackgroundSelector player={player} setPlayerField={setPlayerField} roomRef={roomRef} />
     </div>
   );
 }

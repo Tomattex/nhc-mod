@@ -8,6 +8,8 @@ import LeaveRoomPopup from "./components/popups/LeaveRoomPopup.jsx";
 import RoomLinkPopup from "./components/popups/RoomLinkPopup.jsx";
 import { HEADLESS_TOKEN_URL, applyRoomToken, roomLinkFor } from "../rooms/haxballCaptcha.js";
 import StadiumPickPopup from "./components/popups/StadiumPickPopup.jsx";
+import KitManagerPopup from "../kits/KitManagerPopup.jsx";
+import { COLORS_USAGE, kitToTeamColorsArgs, parseColorsCommand } from "../kits/kits.js";
 import SettingsPopup from '../../components/SettingsPopup.jsx'
 import { downloadFile } from "../../utils/downloadFile.js";
 import ChatBox from './components/ChatBox.jsx';
@@ -163,6 +165,15 @@ export default function Game({ roomRef, usingCustomAPI }) {
     blurChat: () => chatInput.current.blur(),
   }), [handleActivity, session]);
 
+  // The kits manager: the "Kits" button of the room view and the /kits command.
+  const handleKits = useCallback(() => setPopup({
+    component: KitManagerPopup,
+    props: {
+      room: roomRef.current,
+      showPopup: setPopup
+    }
+  }), [roomRef]);
+
   const analyzeChatCommand = useCallback((msg) => {
     if (!msg || msg.charAt(0) !== "/") return false;
     const room = roomRef.current;
@@ -214,20 +225,28 @@ export default function Game({ roomRef, usingCustomAPI }) {
         else
           chatApi.receiveNotice(t("Only the host can change the password"));
         break;
-      case "colors":
-        try {
-          var teamId = (tokens[1] == "blue") ? 2 : 1;
-          var angle = tokens[2];
-          if (angle == "clear") {
-            angle = 0;
-            msg = [];
-          }
-          else
-            msg.splice(0, 3);
-          room.setTeamColors(teamId, angle, ...msg.map(c => parseHexInt("0x" + c)));
-        } catch (g) {
-          chatApi.receiveNotice(msg.toString());
+      case "colors": {
+        // /colors red|blue <angle> <text color> <color 1> [color 2] [color 3], or /colors red|blue clear
+        const parsed = parseColorsCommand(msg);
+        if (!parsed.ok || !parsed.team) {
+          chatApi.receiveNotice(t("Usage: {usage}", { usage: COLORS_USAGE }));
+          break;
         }
+        if (!room.isHost && !room.currentPlayer?.isAdmin) {
+          chatApi.receiveNotice(t("Only room admins can change the team colors."));
+          break;
+        }
+        try {
+          // Without colors, the team goes back to its default ones.
+          if (parsed.clear) room.setTeamColors(parsed.team, 0);
+          else room.setTeamColors(parsed.team, ...kitToTeamColorsArgs(parsed.kit));
+        } catch (err) {
+          chatApi.receiveNotice(String(err?.message ?? err));
+        }
+        break;
+      }
+      case "kits":
+        handleKits();
         break;
       case "extrapolation":
         if (tokens.length == 2) {
@@ -369,7 +388,7 @@ export default function Game({ roomRef, usingCustomAPI }) {
           chatApi.receiveNotice(t("Unknown command: {command}", { command: tokens[0] }));
     }
     return true;
-  }, [API.Utils, chatApi, roomRef, setPlayerField]);
+  }, [API.Utils, chatApi, roomRef, setPlayerField, handleKits]);
 
   const onChatSubmit = useCallback((value) => {
     if (value.length > 0 && !analyzeChatCommand(value)) {
@@ -730,6 +749,7 @@ export default function Game({ roomRef, usingCustomAPI }) {
             handleLink={handleLink}
             handleLeave={handleLeave}
             handleStadiumPick={handleStadiumPick}
+            handleKits={handleKits}
             players={players}
             setPopup={setPopup}
           />

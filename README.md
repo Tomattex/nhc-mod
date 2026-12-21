@@ -9,6 +9,8 @@ A custom desktop client for [HaxBall](https://www.haxball.com/) built with React
 - **Unlocked FPS** — Bypass browser frame rate limits
 - **Theming System** — Choose from 3 built-in themes (Classic, Midnight, Emerald) or create your own with a visual editor
 - **Theme Import/Export** — Share custom themes as JSON files
+- **Kits Manager** — Save team kits (`/colors`), preview them as the game draws players, share them as `/colors` commands or JSON, and put them on a team in your rooms (**Kits** button in the room view, or `/kits`)
+- **Field Backgrounds** — Pick the grass and hockey field textures (built-in variants or your own pictures) and their scale in **Settings → Video**
 - **Multi-language Support** — Localization system with language loaders
 - **High-Performance Rendering (WebGPU)** — 
 The client includes a custom PIXI.js renderer that supports both WebGL and the newer **WebGPU** API. WebGPU can offer significantly better performance and lower CPU usage on supported hardware.

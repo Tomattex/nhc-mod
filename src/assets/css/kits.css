@@ -1,0 +1,295 @@
+/* Kits manager (features/kits/KitManagerPopup.jsx), laid out like the stadium picker:
+   list on the left, then the editor, then a column of buttons. */
+.dialog.kit-manager-view {
+    position: relative;
+    width: 720px;
+    max-width: calc(100vw - 20px);
+    height: 100%;
+    max-height: min(540px, calc(100vh - 20px));
+    overflow-y: auto;
+    white-space: nowrap
+}
+
+.kit-manager-view .splitter {
+    display: flex;
+    flex-direction: row;
+    flex: 1;
+    min-height: 270px
+}
+
+.kit-manager-view .list {
+    -webkit-user-select: none;
+    user-select: none;
+    flex: 0 0 190px;
+    min-width: 0;
+    overflow-x: hidden;
+    overflow-y: auto
+}
+
+.kit-manager-view .list>.elem {
+    display: flex;
+    align-items: center;
+    line-height: 22px;
+    margin-right: 12px;
+    padding-left: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer
+}
+
+.kit-manager-view .list>.elem:hover {
+    background-color: var(--bg-hover)
+}
+
+.kit-manager-view .list>.elem.selected {
+    background-color: var(--bg-selected)
+}
+
+.kit-manager-view .list>.elem.custom {
+    color: var(--text-admin)
+}
+
+.kit-manager-view .kit-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
+.kit-manager-view .kit-dot {
+    flex: 0 0 auto;
+    margin-right: 6px
+}
+
+.kit-manager-view .kit-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+    margin-left: 10px;
+    padding-right: 4px;
+    overflow-x: hidden;
+    overflow-y: auto
+}
+
+.kit-manager-view .kit-preview {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px
+}
+
+.kit-manager-view .kit-preview>canvas {
+    flex: 0 0 auto;
+    border-radius: 5px
+}
+
+.kit-manager-view .kit-preview-side {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    min-width: 0
+}
+
+.kit-manager-view .label-input input {
+    height: 24px
+}
+
+.kit-manager-view .kit-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 26px
+}
+
+.kit-manager-view .kit-field>label {
+    flex: 0 0 64px;
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
+.kit-manager-view .kit-field .slider {
+    flex: 1;
+    min-width: 60px
+}
+
+.dialog.kit-manager-view input[type=color] {
+    flex: 0 0 34px;
+    width: 34px;
+    height: 24px;
+    padding: 0 2px;
+    cursor: pointer
+}
+
+.dialog.kit-manager-view input.kit-hex {
+    flex: 1;
+    min-width: 0;
+    height: 24px;
+    font-family: monospace;
+    text-transform: uppercase
+}
+
+.dialog.kit-manager-view input.kit-hex.invalid,
+.dialog.kit-manager-view input.kit-hex.invalid:focus {
+    border-color: var(--btn-danger)
+}
+
+.dialog.kit-manager-view input.kit-angle {
+    flex: 0 0 64px;
+    width: 64px;
+    height: 24px
+}
+
+.kit-manager-view .kit-segmented {
+    display: flex;
+    flex: 1
+}
+
+.kit-manager-view .kit-segmented>:not(:last-child) {
+    margin-right: 2px
+}
+
+.kit-manager-view .kit-segmented button {
+    flex: 1;
+    padding: 5px 8px;
+    border-radius: 0
+}
+
+.kit-manager-view .kit-segmented button:first-child {
+    border-radius: 5px 0 0 5px
+}
+
+.kit-manager-view .kit-segmented button:last-child {
+    border-radius: 0 5px 5px 0
+}
+
+.kit-manager-view .kit-segmented button.selected {
+    background-color: var(--btn-primary-hover);
+    box-shadow: inset 0 -2px 0 var(--border-accent)
+}
+
+.kit-manager-view .kit-command {
+    display: flex;
+    gap: 6px
+}
+
+.kit-manager-view .kit-command select {
+    flex: 0 0 auto;
+    height: 26px
+}
+
+.kit-manager-view .kit-command input {
+    flex: 1;
+    min-width: 0;
+    height: 26px;
+    font-family: monospace
+}
+
+.kit-manager-view .buttons {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 110px;
+    margin-left: 10px
+}
+
+.kit-manager-view .buttons button,
+.kit-manager-view .buttons .file-btn label {
+    padding-left: 8px;
+    padding-right: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
+.kit-manager-view .buttons>:not(:last-child) {
+    margin-bottom: 6px
+}
+
+.kit-manager-view .buttons .spacer {
+    flex: 1;
+    margin: 0
+}
+
+.kit-manager-view .kit-room {
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px solid var(--bg-hover)
+}
+
+.kit-manager-view .kit-room-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px
+}
+
+.kit-manager-view .kit-room-buttons button {
+    flex: 1
+}
+
+.dialog.kit-manager-view .kit-room-buttons button.t-red:not(:disabled) {
+    color: var(--team-red-text)
+}
+
+.dialog.kit-manager-view .kit-room-buttons button.t-blue:not(:disabled) {
+    color: var(--team-blue-text)
+}
+
+.kit-manager-view .kit-hint {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: normal
+}
+
+.kit-manager-view .kit-note {
+    min-height: 16px;
+    font-size: 12px;
+    color: var(--text-notice);
+    white-space: normal
+}
+
+.kit-manager-view .kit-note.error {
+    color: var(--btn-danger)
+}
+
+/* The "Kits" button of the room view (RoomHeader.jsx), in the narrow column of admin tools. */
+.room-view>.container>.teams>.tools [data-hook=kits-btn] {
+    padding-left: 4px;
+    padding-right: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap
+}
+
+/* Phones: one column. */
+@media (max-width: 640px) {
+    .kit-manager-view .splitter {
+        flex-direction: column
+    }
+
+    .kit-manager-view .list {
+        flex: 0 0 auto;
+        max-height: 110px
+    }
+
+    .kit-manager-view .kit-editor {
+        margin: 8px 0 0;
+        overflow: visible
+    }
+
+    .kit-manager-view .buttons {
+        flex: 0 0 auto;
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 8px 0 0
+    }
+
+    .kit-manager-view .buttons>* {
+        flex: 1;
+        margin: 0 !important
+    }
+
+    .kit-manager-view .buttons .spacer {
+        display: none
+    }
+}

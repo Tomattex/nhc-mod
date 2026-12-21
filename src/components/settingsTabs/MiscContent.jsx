@@ -2,6 +2,7 @@ import FlagSelector from "./MiscComponents/FlagSelector";
 import LanguageSelector from "./MiscComponents/LanguageSelector";
 import AuthSetter from "./MiscComponents/AuthSetter";
 import AvatarSelector from "./MiscComponents/AvatarSelector";
+import KitsLauncher from "../../features/kits/KitsLauncher.jsx";
 import { languageLoaders } from "../../utils/languageLoaders";
 import { setLanguage } from "../../i18n/index.js";
 import { deleteAvatars, resolveAvatarUrl, saveAvatar } from "../../features/avatar/avatarStore.js";
@@ -58,6 +59,7 @@ export default function MiscContent({ player, setPlayerField, roomRef }) {
       <LanguageSelector onSelect={selectedLang} />
       <AuthSetter></AuthSetter>
       <AvatarSelector onSelect={selectedAvatar} selected={player.renderer.playerAvatarTexturePath||null}/>
+      <KitsLauncher room={roomRef} />
     </div>
   );
 }

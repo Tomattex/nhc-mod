@@ -12,11 +12,13 @@ import { useWindowSettings } from "./hooks/useWindowSettings";
 import { setLanguage } from "./i18n/index.js";
 import ClientPluginsHost from "./features/plugins/ClientPluginsHost.jsx";
 import UpdateNotice from "./features/update/UpdateNotice.jsx";
+import { setFieldSettings } from "./features/game/fieldAssets.js";
 
 function App() {
   const { player } = usePlayerData();
   useWindowSettings();
   useEffect(() => setLanguage(player?.language), [player?.language]);
+  useEffect(() => setFieldSettings(player?.field), [player?.field]);
 useEffect(() => {
   const API = window.API;
   if (!API || !player?.language) return;

@@ -1,11 +1,10 @@
 import defaultRenderer from './renderer.js';
-import grass from '../../assets/images/grass.png';
-import concrete from '../../assets/images/concrete.png';
-import concrete2 from '../../assets/images/concrete2.png';
 import typing from '../../assets/images/typing.png';
 import { loadImage } from "../../utils/loadImage.js";
 import { resolveAvatarUrl } from "../avatar/avatarStore.js";
 import { getDiscColor, getDiscTexture, getPlayerAvatarUrl } from "../plugins/clientPlugins.js";
+import { getFieldSettings } from "./fieldAssets.js";
+import { loadFieldAssets } from "./fieldAssetsLoader.js";
 
 // Player renderer settings copied onto every new renderer (rooms and replays).
 const RENDERER_OPTIONS = ["webGPU", "discLineWidth", "generalLineWidth", "resolutionScale", "showTeamColors", "showAvatars", "showChatIndicators", "showFPS", "showInputLag", "showNetGraph", "targetFPS", "displayMode", "resolution", "playerAvatarTexturePath"];
@@ -13,13 +12,21 @@ const RENDERER_OPTIONS = ["webGPU", "discLineWidth", "generalLineWidth", "resolu
 // Builds the default renderer with the player's settings and zoom applied.
 // It is not initialized: hand it to room.setRenderer(), or set .room and call initialize().
 // Resolves to null if isCancelled() turns true while the images load.
-export async function createGameRenderer(API, canvas, settings, { isCancelled, ...params } = {}) {
-  const imgs = await Promise.all([grass, concrete, concrete2, typing].map(loadImage));
+// The field background pictures come from the player's field settings (Settings > Video), or
+// from `field` when given.
+export async function createGameRenderer(API, canvas, settings, { isCancelled, field, ...params } = {}) {
+  const [typingImg, fieldAssets] = await Promise.all([
+    loadImage(typing),
+    // Read the settings after a tick: App publishes them in an effect, which runs after the effects
+    // of the page creating this renderer when both mount at once.
+    Promise.resolve().then(() => loadFieldAssets(field ?? getFieldSettings())),
+  ]);
   if (isCancelled?.()) return null;
   const rendererObj = new defaultRenderer(API, {
     canvas,
     paintGame: true,
-    images: { grass: imgs[0], concrete: imgs[1], concrete2: imgs[2], typing: imgs[3] },
+    images: { ...fieldAssets.images, typing: typingImg },
+    fieldScales: fieldAssets.scales,
     ...params,
   });
   for (const option of RENDERER_OPTIONS) rendererObj[option] = settings[option];
