@@ -1,0 +1,366 @@
+/* Settings → Plugins (PluginsContent.jsx): sub-tabs, search and filters, plugin cards, catalog.
+   The basic card pieces (.addon-row, .addon-badge, .addon-variable...) are in game.css. */
+
+.plugins-tab {
+    min-height: 100%;
+    box-sizing: border-box;
+}
+
+/* Files dragged over the tab */
+.plugins-tab.dragging {
+    outline: 2px dashed var(--text-link);
+    outline-offset: -2px;
+    border-radius: 5px;
+}
+
+/* Sub-tabs and toolbar stay on top while the list scrolls */
+.plugins-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 4px;
+    background-color: var(--bg-primary);
+}
+
+.settings-view .tabs.plugins-subtabs {
+    justify-content: flex-start;
+    margin-bottom: 0;
+}
+
+.settings-view .tabs.plugins-subtabs button {
+    padding: 5px 12px;
+    font-size: 13px;
+}
+
+.plugins-toolbar,
+.plugins-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.dialog .plugins-toolbar input.plugins-search {
+    flex: 1;
+    min-width: 120px;
+    height: 28px;
+}
+
+.dialog .plugins-toolbar select {
+    height: 28px;
+    max-width: 160px;
+    cursor: pointer;
+}
+
+.dialog .plugins-toolbar button,
+.dialog .plugins-actions button,
+.dialog .plugins-empty button,
+.dialog .addon-actions button,
+.dialog .addon-row button.addon-action {
+    padding: 5px 12px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+/* game.css colors these after its :disabled rule, so a disabled one would still look active */
+.dialog .plugins-tab button.confirm-primary:disabled,
+.dialog .plugins-tab button.confirm-danger:disabled {
+    background-color: var(--btn-disabled);
+}
+
+.plugins-drop-hint {
+    padding: 8px;
+    border-radius: 5px;
+    text-align: center;
+    font-weight: bold;
+    background-color: var(--bg-selected);
+    color: var(--text-primary);
+}
+
+.plugins-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    background-color: var(--bg-secondary);
+    color: var(--text-notice);
+}
+
+.plugins-notice.error {
+    color: var(--btn-danger-hover);
+}
+
+.plugins-notice > span {
+    flex: 1;
+}
+
+.plugins-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 18px 10px;
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.4em;
+}
+
+/* Buttons that look like text or icons (the .dialog button look is for real buttons) */
+.dialog .plugins-tab button.addon-link,
+.dialog .plugins-tab button.addon-expand,
+.dialog .plugins-tab button.plugins-notice-close,
+.dialog .plugins-tab button.addon-toggle,
+.dialog .plugins-tab button.addon-reset,
+.dialog .plugins-tab button.addon-key-remove {
+    padding: 0;
+    border-radius: 3px;
+    background: none;
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: normal;
+    line-height: inherit;
+    cursor: pointer;
+}
+
+.dialog .plugins-tab button.addon-link {
+    color: var(--text-link);
+    align-self: flex-start;
+}
+
+.dialog .plugins-tab button.addon-expand,
+.dialog .plugins-tab button.addon-toggle {
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+.dialog .plugins-tab button.addon-reset {
+    color: var(--text-muted);
+}
+
+.dialog .plugins-tab button.addon-key-remove {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.dialog .plugins-tab button.addon-link:hover,
+.dialog .plugins-tab button.addon-expand:hover,
+.dialog .plugins-tab button.plugins-notice-close:hover,
+.dialog .plugins-tab button.addon-toggle:hover,
+.dialog .plugins-tab button.addon-reset:hover,
+.dialog .plugins-tab button.addon-key-remove:hover {
+    background: none;
+    color: var(--text-primary);
+}
+
+.dialog .plugins-tab button.addon-link:hover,
+.dialog .plugins-tab button.addon-reset:hover {
+    text-decoration: underline;
+}
+
+.dialog .plugins-tab button.addon-link:focus-visible,
+.dialog .plugins-tab button.addon-expand:focus-visible,
+.dialog .plugins-tab button.plugins-notice-close:focus-visible,
+.dialog .plugins-tab button.addon-toggle:focus-visible,
+.dialog .plugins-tab button.addon-reset:focus-visible,
+.dialog .plugins-tab button.addon-key-remove:focus-visible,
+.dialog .plugins-tab button.addon-switch:focus-visible,
+.dialog .plugins-tab button.addon-badge:focus-visible {
+    outline: 1px solid var(--text-link);
+}
+
+/* Cards */
+.plugins-tab .addon-row {
+    border-left: 3px solid transparent;
+}
+
+.plugins-tab .addon-row.enabled {
+    border-left-color: var(--btn-success);
+}
+
+.plugins-tab .addon-row.broken {
+    border-left-color: var(--btn-danger);
+}
+
+.plugins-tab .addon-header {
+    cursor: pointer;
+    min-height: 26px;
+}
+
+/* Enable switch: a check (on) or a cross (off), like the other settings */
+.dialog .plugins-tab .addon-switch {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 22px;
+    padding: 0;
+    border-radius: 4px;
+    font-size: 13px;
+    background-color: var(--btn-disabled);
+    color: var(--text-primary);
+}
+
+.dialog .plugins-tab button.addon-switch:hover {
+    background-color: var(--bg-hover);
+}
+
+.dialog .plugins-tab button.addon-switch.on {
+    background-color: var(--btn-success);
+}
+
+.dialog .plugins-tab button.addon-switch.on:hover {
+    background-color: var(--btn-success-hover);
+}
+
+.dialog .plugins-tab button.addon-switch:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+.dialog .plugins-tab .addon-switch.library {
+    background-color: transparent;
+    color: var(--text-secondary);
+}
+
+.plugins-tab .addon-badge.on {
+    background-color: var(--btn-success);
+    color: var(--text-primary);
+}
+
+.dialog .plugins-tab .addon-badge.update {
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: bold;
+    line-height: normal;
+    background-color: var(--btn-primary);
+    color: var(--text-primary);
+}
+
+.dialog .plugins-tab button.addon-badge.update:hover {
+    background-color: var(--btn-primary-hover);
+}
+
+.plugins-tab .addon-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 2px 0 2px 32px;
+}
+
+.plugins-tab .addon-body {
+    padding-left: 32px;
+}
+
+.plugins-tab .addon-row.catalog .addon-summary {
+    padding-left: 0;
+}
+
+/* Descriptions show their first lines until "More" */
+.addon-description.clamped,
+.addon-error.clamped {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+}
+
+.addon-error.clamped {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+}
+
+.addon-description-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.addon-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.addon-group-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 4px;
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--bg-selected);
+}
+
+.addon-group-title .addon-link {
+    text-transform: none;
+}
+
+.addon-error-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--btn-danger);
+    background-color: var(--bg-primary);
+}
+
+.addon-error-title {
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--btn-danger-hover);
+}
+
+.addon-error-panel .addon-error {
+    font-family: monospace;
+    white-space: pre-wrap;
+}
+
+.addon-code {
+    max-height: 220px;
+    overflow: auto;
+    margin: 0;
+    padding: 6px 8px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 11px;
+    line-height: 1.35;
+    white-space: pre;
+    -webkit-user-select: text;
+    user-select: text;
+    background-color: var(--bg-primary);
+    color: var(--text-secondary);
+}
+
+.addon-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+/* Catalog cards */
+.plugins-tab .addon-row.installed {
+    opacity: .85;
+}
+
+.dialog .plugins-tab .addon-row button.addon-action {
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+
+.plugins-tab .addon-uses {
+    align-items: center;
+}

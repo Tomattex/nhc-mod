@@ -2,6 +2,8 @@ import { useState } from "react";
 import { installAddon } from "../../../features/plugins/addonStore.js";
 import { CLIENT_API_VERSION } from "../../../features/plugins/clientPlugins.js";
 import { catalogSourceUrl, catalogStatus, downloadCatalogPlugin, openExternal } from "../../../features/plugins/pluginCatalog.js";
+import { filterCatalog } from "../../../features/plugins/pluginManager.js";
+import AddonDescription from "./AddonDescription.jsx";
 import { t, useT } from "../../../i18n/index.js";
 
 const USE_LABELS = {
@@ -12,20 +14,31 @@ const USE_LABELS = {
   modules: () => t("Loads other modules"),
 };
 
-function CatalogRow({ entry, installed, onInstalled, onError }) {
+const usesSummary = (entry) =>
+  t("{name} can: {uses}.", { name: entry.name, uses: entry.uses.map((u) => USE_LABELS[u]().toLowerCase()).join(", ") });
+
+// ask({ title, message, confirmLabel }) shows a confirm dialog and resolves to true or false.
+function CatalogRow({ entry, installed, ask, onInstalled, onError }) {
   useT();
   const [busy, setBusy] = useState(false);
   const { status, local } = catalogStatus(entry, installed);
   const tooNew = entry.minClientApi != null && entry.minClientApi > CLIENT_API_VERSION;
+  const localVersion = local?.metadata?.version;
 
   const install = async () => {
-    const warning = entry.uses.length
-      ? t("{name} can: {uses}.", { name: entry.name, uses: entry.uses.map((u) => USE_LABELS[u]().toLowerCase()).join(", ") }) + "\n\n"
-      : "";
-    const question = status === "update"
-      ? t("Update {name} to version {version}?", { name: entry.name, version: entry.version })
-      : t("Install {name}?", { name: entry.name });
-    if (!window.confirm(`${question}\n\n${warning}${t("Plugins run with full access to your computer. Only add files you trust.")}`)) return;
+    const confirmed = await ask({
+      title: status === "update"
+        ? t("Update {name} to version {version}?", { name: entry.name, version: entry.version })
+        : t("Install {name}?", { name: entry.name }),
+      message: (
+        <>
+          {entry.uses.length > 0 && <>{usesSummary(entry)}<br /><br /></>}
+          {t("Plugins run with full access to your computer. Only add files you trust.")}
+        </>
+      ),
+      confirmLabel: status === "update" ? t("Update") : t("Install"),
+    });
+    if (!confirmed) return;
     setBusy(true);
     onError(null);
     try {
@@ -43,25 +56,39 @@ function CatalogRow({ entry, installed, onInstalled, onError }) {
   };
 
   return (
-    <div className="addon-row">
+    <div className={`addon-row catalog${status === "installed" ? " installed" : ""}`}>
       <div className="addon-header">
         <div className="addon-title">
           <span className="addon-name">{entry.name}</span>
           {entry.version && <span className="addon-meta">v{entry.version}</span>}
-          {entry.client && <span className="addon-badge">{t("Client")}</span>}
-          {status === "installed" && <span className="addon-badge">{t("Installed")}</span>}
+          {entry.client && (
+            <span className="addon-badge" title={t("Also adds features to the client (room list, buttons, commands...) while it is enabled")}>
+              {t("Client")}
+            </span>
+          )}
+          {status === "update" && (
+            <span className="addon-badge update">
+              {localVersion != null ? t("Installed: v{version}", { version: localVersion }) : t("Update available")}
+            </span>
+          )}
         </div>
-        {status !== "installed" && (
-          <button type="button" disabled={busy || tooNew} onClick={install}>
-            {busy ? t("Installing...") : status === "update" ? t("Update") : t("Install")}
-          </button>
-        )}
+        <button
+          type="button"
+          className={`addon-action${status === "installed" ? "" : " confirm-primary"}`}
+          disabled={busy || tooNew || status === "installed"}
+          onClick={install}
+        >
+          {status === "installed" ? (
+            <><i className="icon-ok" />{t("Installed")}</>
+          ) : busy ? t("Installing...") : status === "update" ? t("Update") : t("Install")}
+        </button>
       </div>
-      <div className="addon-body">
+      <div className="addon-summary">
         {entry.author && <div className="addon-meta">{t("by {author}", { author: entry.author })}</div>}
-        {entry.description && <div className="addon-description">{entry.description}</div>}
+        <AddonDescription text={entry.description} />
         {entry.uses.length > 0 && (
-          <div className="addon-meta addon-uses">
+          <div className="addon-meta addon-uses" title={usesSummary(entry)}>
+            <i className="icon-attention" />
             {entry.uses.map((u) => <span key={u} className="addon-badge">{USE_LABELS[u]()}</span>)}
           </div>
         )}
@@ -76,21 +103,25 @@ function CatalogRow({ entry, installed, onInstalled, onError }) {
   );
 }
 
-// The plugins of the catalog (pluginCatalog.js), to install or update. `catalog` is
-// { status: "loading" | "ready" | "error", plugins, error }.
-export default function PluginCatalog({ catalog, installed, onRetry, onInstalled, onError }) {
+// The plugins of the catalog (pluginCatalog.js) that match `query`, to install or update.
+// `catalog` is { status: "idle" | "loading" | "ready" | "error", plugins, error }.
+export default function PluginCatalog({ catalog, query, installed, ask, onRetry, onInstalled, onError }) {
   useT();
-  if (catalog.status === "loading") return <div className="addon-meta">{t("Loading...")}</div>;
+  if (catalog.status === "idle" || catalog.status === "loading") {
+    return <div className="plugins-empty"><p>{t("Loading the catalog...")}</p></div>;
+  }
   if (catalog.status === "error") {
     return (
-      <div className="addon-error">
-        {t("Could not load the plugin catalog: {error}", { error: catalog.error })}{" "}
-        <button type="button" onClick={onRetry}>{t("Retry")}</button>
+      <div className="plugins-empty">
+        <p className="addon-error">{t("Could not load the plugin catalog: {error}", { error: catalog.error })}</p>
+        <button type="button" onClick={onRetry}><i className="icon-cw" />{t("Retry")}</button>
       </div>
     );
   }
-  if (!catalog.plugins.length) return <div className="addon-meta">{t("The catalog has no plugins yet.")}</div>;
-  return catalog.plugins.map((entry) => (
-    <CatalogRow key={entry.name} entry={entry} installed={installed} onInstalled={onInstalled} onError={onError} />
+  if (!catalog.plugins.length) return <div className="plugins-empty"><p>{t("The catalog has no plugins yet.")}</p></div>;
+  const shown = filterCatalog(catalog.plugins, query);
+  if (!shown.length) return <div className="plugins-empty"><p>{t("No plugins match the search.")}</p></div>;
+  return shown.map((entry) => (
+    <CatalogRow key={entry.name} entry={entry} installed={installed} ask={ask} onInstalled={onInstalled} onError={onError} />
   ));
 }
