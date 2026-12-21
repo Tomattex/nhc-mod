@@ -5,6 +5,7 @@ import { resolveAvatarUrl } from "../avatar/avatarStore.js";
 import { getDiscColor, getDiscTexture, getPlayerAvatarUrl } from "../plugins/clientPlugins.js";
 import { getFieldSettings } from "./fieldAssets.js";
 import { loadFieldAssets } from "./fieldAssetsLoader.js";
+import { resolveHudLayout } from "./hudLayout.js";
 
 // Player renderer settings copied onto every new renderer (rooms and replays).
 const RENDERER_OPTIONS = ["webGPU", "discLineWidth", "generalLineWidth", "resolutionScale", "showTeamColors", "showAvatars", "showChatIndicators", "showFPS", "showInputLag", "showNetGraph", "targetFPS", "displayMode", "resolution", "playerAvatarTexturePath"];
@@ -14,7 +15,8 @@ const RENDERER_OPTIONS = ["webGPU", "discLineWidth", "generalLineWidth", "resolu
 // Resolves to null if isCancelled() turns true while the images load.
 // The field background pictures come from the player's field settings (Settings > Video), or
 // from `field` when given.
-export async function createGameRenderer(API, canvas, settings, { isCancelled, field, ...params } = {}) {
+// hud: the player's HUD layout (player.hud, see hudLayout.js); without it, the classic one.
+export async function createGameRenderer(API, canvas, settings, { isCancelled, field, hud, ...params } = {}) {
   const [typingImg, fieldAssets] = await Promise.all([
     loadImage(typing),
     // Read the settings after a tick: App publishes them in an effect, which runs after the effects
@@ -30,6 +32,7 @@ export async function createGameRenderer(API, canvas, settings, { isCancelled, f
     ...params,
   });
   for (const option of RENDERER_OPTIONS) rendererObj[option] = settings[option];
+  rendererObj.setHudLayout(resolveHudLayout(hud, settings));
   // The settings keep a reference to the stored avatar; the renderer needs a URL it can load.
   rendererObj.playerAvatarTexturePath = await resolveAvatarUrl(settings.playerAvatarTexturePath);
   if (isCancelled?.()) return null;

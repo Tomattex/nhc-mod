@@ -192,7 +192,7 @@ function ReplayView({ replay }) {
     setEngine(created);
     canvas.focus();
 
-    createGameRenderer(API, canvas, playerRef.current.renderer, { isCancelled: () => cancelled })
+    createGameRenderer(API, canvas, playerRef.current.renderer, { isCancelled: () => cancelled, hud: playerRef.current.hud })
       .then((renderer) => {
         if (!renderer) return;
         renderer.room = room;

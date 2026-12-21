@@ -1,8 +1,68 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useLayoutEffect, useMemo } from "react";
 import { t, useT } from "../../../i18n/index.js";
+import { usePlayerData } from "../../../hooks/usePlayerData.jsx";
+import { hudBarPlacement, resolveHudLayout } from "../hudLayout.js";
+import { useHudPreview } from "../hudPreview.js";
+import "../../../assets/css/hud.css";
 
-export default function GameStateGUI({ roomRef }) {
+const noElementProps = () => undefined;
+const classes = (...names) => names.filter(Boolean).join(" ");
+
+// The top bar: scoreboard and timer, placed as the HUD layout says (hudLayout.js). Also drawn by
+// HudLayoutEditor, which passes elementProps(id) to make them draggable.
+// The timer's className must not change once mounted: GameStateGUI toggles "time-warn" on it.
+export function HudBar({ hud, red, blue, overtime, m1, m2, s1, s2, timerRef, elementProps = noElementProps }) {
+  const barRef = useRef(null);
+  const placement = useMemo(() => hudBarPlacement(hud), [hud]);
+  // An element out of the bar is placed over the whole game area: stretch the bar's container to it.
+  useLayoutEffect(() => {
+    const container = barRef.current?.parentElement;
+    if (!container || !placement.free) return;
+    container.classList.add("hud-free");
+    return () => container.classList.remove("hud-free");
+  }, [placement.free]);
+  const scoreboardProps = elementProps("scoreboard");
+  const timerProps = elementProps("timer");
+  return (
+    <div ref={barRef} className="bar" data-hud-empty={placement.empty || undefined} data-hud-tall={placement.tall || undefined}>
+      <div
+        {...scoreboardProps}
+        className={classes("scoreboard", scoreboardProps?.className)}
+        style={placement.scoreboard.style}
+        data-hud-free={placement.scoreboard.free || undefined}
+      >
+        <div className="teamicon red" />
+        <div className="score">{red}</div>
+        <div className="-">-</div>
+        <div className="score">{blue}</div>
+        <div className="teamicon blue" />
+      </div>
+      <div className="fps-limit-fix" />
+      <div
+        ref={timerRef}
+        {...timerProps}
+        className={classes("game-timer-view", timerProps?.className)}
+        style={placement.timer.style}
+        data-hud-free={placement.timer.free || undefined}
+      >
+        <span className={`overtime ${overtime ? 'on' : ''}`}>{t("OVERTIME!")}</span>
+        <span className="digit" data-value={m1}>{m1}</span>
+        <span className="digit" data-value={m2}>{m2}</span>
+        <span className="null" data-value=":">:</span>
+        <span className="digit" data-value={s1}>{s1}</span>
+        <span className="digit" data-value={s2}>{s2}</span>
+      </div>
+    </div>
+  );
+}
+
+// layout: a resolved HUD layout to use instead of the player's (and of the one being edited).
+export default function GameStateGUI({ roomRef, layout }) {
   useT();
+  const { player } = usePlayerData();
+  const preview = useHudPreview();
+  const savedLayout = useMemo(() => resolveHudLayout(player.hud, player.renderer), [player.hud, player.renderer]);
+  const hud = layout ?? preview ?? savedLayout;
   const [roomScore, setRoomScore] = useState({ red: 0, blue: 0 });
   const [timeWarn, setTimeWarn] = useState(false);
   const [overtime, setOvertime] = useState(false);
@@ -59,23 +119,16 @@ export default function GameStateGUI({ roomRef }) {
   }, [roomRef]);
 
   return (
-    <div className="bar">
-      <div className="scoreboard">
-        <div className="teamicon red" />
-        <div className="score">{roomScore.red}</div>
-        <div className="-">-</div>
-        <div className="score">{roomScore.blue}</div>
-        <div className="teamicon blue" />
-      </div>
-      <div className="fps-limit-fix" />
-      <div ref={timerView} className={`game-timer-view`}>
-        <span className={`overtime ${overtime ? 'on' : ''}`}>{t("OVERTIME!")}</span>
-        <span className="digit" data-value={m1}>{m1}</span>
-        <span className="digit" data-value={m2}>{m2}</span>
-        <span className="null" data-value=":">:</span>
-        <span className="digit" data-value={s1}>{s1}</span>
-        <span className="digit" data-value={s2}>{s2}</span>
-      </div>
-    </div>
+    <HudBar
+      hud={hud}
+      red={roomScore.red}
+      blue={roomScore.blue}
+      overtime={overtime}
+      m1={m1}
+      m2={m2}
+      s1={s1}
+      s2={s2}
+      timerRef={timerView}
+    />
   );
 }

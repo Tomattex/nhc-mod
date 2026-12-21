@@ -1,3 +1,5 @@
+import { defaultHudLayout, hudAnchorPoint } from "./hudLayout.js";
+
 export default function(API, params){
   const { OperationType, VariableType, ConnectionState, AllowFlags, Direction, CollisionFlags, CameraFollow, BackgroundType, GamePlayState, BanEntryType, Callback, Utils, Room, Replay, Query, Library, RoomConfig, Plugin, Renderer, Errors, Language, EventFactory, Impl } = API;
 
@@ -1277,8 +1279,6 @@ export default function(API, params){
           stroke: { color: 0x000000, width: 3 }
         }
       });
-      fpsText.x = -params.canvas.width/2 + 20;
-      fpsText.y = -params.canvas.height/2 + 20;
       fpsText.visible = thisRenderer.showFPS && !hudHidden;
       stage.addChild(fpsText);
 
@@ -1292,8 +1292,6 @@ export default function(API, params){
           stroke: { color: 0x000000, width: 3 }
         }
       });
-      inputLagText.x = -params.canvas.width/2 + 20;
-      inputLagText.y = -params.canvas.height/2 + 40;
       inputLagText.visible = thisRenderer.showInputLag && !hudHidden;
       stage.addChild(inputLagText);
 
@@ -1309,14 +1307,10 @@ export default function(API, params){
           stroke: { color: 0x000000, width: 3 }
         }
       });
-      netPingText.x = -params.canvas.width/2 + 20;
-      netPingText.y =- params.canvas.height/2 + 60;
       netPingText.visible = netGraphVisible;
       stage.addChild(netPingText);
 
       netGraphGfx = new Graphics();
-      netGraphGfx.x = -params.canvas.width/2 + 20;
-      netGraphGfx.y = -params.canvas.height/2 + 80;
       netGraphGfx.visible = netGraphVisible;
       stage.addChild(netGraphGfx);
 
@@ -1330,11 +1324,13 @@ export default function(API, params){
           stroke: { color: 0x000000, width: 3 }
         }
       });
-      netLossText.x = -params.canvas.width/2 + 20;
-      netLossText.y = -params.canvas.height/2 + 124;
-      netLossText.visible = false;
+      netLossText.visible = hudLayout.packetLoss.visible && !thisRenderer.room?.isHost && !hudHidden;
       stage.addChild(netLossText);
 
+      // Where, how big and in which color the HUD layout wants them (refreshNetHud colors the
+      // network texts). The view is the last one drawn, or the canvas before the first frame.
+      styleHud();
+      layoutHud(canvasDims.width || params.canvas.width, canvasDims.height || params.canvas.height);
       refreshNetHud();
     }
     thisRenderer.drawBackground && initBackground();
@@ -1821,26 +1817,7 @@ export default function(API, params){
       stage.x = logicalWidth / 2;
       stage.y = logicalHeight / 2;
       
-      if (fpsText) {
-        fpsText.x = -logicalWidth / 2 + 20;
-        fpsText.y = -logicalHeight / 2 + 20;
-      }
-      if (inputLagText) {
-        inputLagText.x = -logicalWidth / 2 + 20;
-        inputLagText.y = -logicalHeight / 2 + 40;
-      }
-      if (netPingText) {
-        netPingText.x = -logicalWidth / 2 + 20;
-        netPingText.y = -logicalHeight / 2 + 60;
-      }
-      if (netGraphGfx) {
-        netGraphGfx.x = -logicalWidth / 2 + 20;
-        netGraphGfx.y = -logicalHeight / 2 + 80;
-      }
-      if (netLossText) {
-        netLossText.x = -logicalWidth / 2 + 20;
-        netLossText.y = -logicalHeight / 2 + 124;
-      }
+      layoutHud(logicalWidth, logicalHeight);
 
       // If it is the first frame of the change, mark to re-orient the next frame as well (double-sync)
       if (changed && !needsRecenter) {
@@ -1900,14 +1877,15 @@ export default function(API, params){
     }
   }
 
+  // The ping and packet loss texts take the color the HUD layout gives them, or show the quality.
   function refreshNetHud(){
     if (netPingText){
       if (netHistory.length === 0){
         netPingText.text = "Ping: -- ms";
-        netPingText.style.fill = "#00FFFF";
+        netPingText.style.fill = hudLayout.netGraph.color || "#00FFFF";
       } else {
         netPingText.text = "Ping: " + (((10*netMedianPing)|0)/10) + "ms  (max " + (((10*netMaxPingValue)|0)/10) + ")";
-        netPingText.style.fill = pingColor(netMedianPing);
+        netPingText.style.fill = hudLayout.netGraph.color || pingColor(netMedianPing);
       }
     }
     if (netLossText){
@@ -1915,7 +1893,7 @@ export default function(API, params){
       for (var i = 0; i < netHistory.length; i++) if (netHistory[i] < 0) lossCount++;
       var lossPct = netHistory.length ? Math.round(100 * lossCount / netHistory.length) : 0;
       netLossText.text = "Packet Loss: " + lossPct + "%";
-      netLossText.style.fill = lossPct === 0 ? "#8ed2ab" : (lossPct < 10 ? "#ffff33" : "#ff5555");
+      netLossText.style.fill = hudLayout.packetLoss.color || (lossPct === 0 ? "#8ed2ab" : (lossPct < 10 ? "#ffff33" : "#ff5555"));
     }
     renderNetGraphBars();
   }
@@ -1928,7 +1906,7 @@ export default function(API, params){
     var netGraphVisible = thisRenderer.showNetGraph && !thisRenderer.room?.isHost && !hudHidden;
     if (netPingText) netPingText.visible = netGraphVisible;
     if (netGraphGfx) netGraphGfx.visible = netGraphVisible;
-    if (netLossText) netLossText.visible = false;
+    if (netLossText) netLossText.visible = hudLayout.packetLoss.visible && !thisRenderer.room?.isHost && !hudHidden;
   }
 
   // Used by client plugins (app.hideHud): hides the HUD without changing the player's settings.
@@ -1936,6 +1914,75 @@ export default function(API, params){
     hidden = !!hidden;
     if (hidden === hudHidden) return;
     hudHidden = hidden;
+    applyHudVisibility();
+  };
+
+  // Where the HUD texts go, their size, opacity and color (see hudLayout.js; the classic layout
+  // until setHudLayout gives one). The network graph is its ping text with the bars under it.
+  var hudLayout = defaultHudLayout();
+  var NET_TEXT_HEIGHT = 20; // ping text line above the bars, as NET_GRAPH_SIZE in hudLayout.js
+
+  function styleHudText(text, item, fontSize, fill){
+    if (!text || text.destroyed) return;
+    text.alpha = item.opacity;
+    // Pixi skips values that did not change, so an unchanged layout redraws nothing.
+    text.style.fontSize = fontSize * item.scale;
+    if (text.style.stroke?.width !== 3 * item.scale) text.style.stroke = { color: 0x000000, width: 3 * item.scale };
+    if (fill) text.style.fill = fill;
+  }
+
+  function styleHud(){
+    styleHudText(fpsText, hudLayout.fps, 16, hudLayout.fps.color);
+    styleHudText(inputLagText, hudLayout.inputLag, 16, hudLayout.inputLag.color);
+    styleHudText(netPingText, hudLayout.netGraph, 16, null);
+    styleHudText(netLossText, hudLayout.packetLoss, 14, null);
+    if (netGraphGfx){
+      netGraphGfx.alpha = hudLayout.netGraph.opacity;
+      netGraphGfx.scale.set(hudLayout.netGraph.scale);
+    }
+  }
+
+  function placeHudText(text, item, viewWidth, viewHeight){
+    if (!text || text.destroyed) return;
+    var point = hudAnchorPoint(item, viewWidth, viewHeight);
+    text.anchor.set(point.ax, point.ay);
+    text.x = point.x - stage.x;
+    text.y = point.y - stage.y;
+  }
+
+  // Places the HUD texts on a view of viewWidth x viewHeight (logical px). Runs when the layout,
+  // the view size or the texts change, never per frame.
+  function layoutHud(viewWidth, viewHeight){
+    if (!stage) return;
+    placeHudText(fpsText, hudLayout.fps, viewWidth, viewHeight);
+    placeHudText(inputLagText, hudLayout.inputLag, viewWidth, viewHeight);
+    placeHudText(netLossText, hudLayout.packetLoss, viewWidth, viewHeight);
+    var net = hudLayout.netGraph, point = hudAnchorPoint(net, viewWidth, viewHeight);
+    var top = point.y - point.ay * (NET_TEXT_HEIGHT + NET_GRAPH_HEIGHT) * net.scale;
+    if (netPingText){
+      netPingText.anchor.set(point.ax, 0);
+      netPingText.x = point.x - stage.x;
+      netPingText.y = top - stage.y;
+    }
+    if (netGraphGfx){
+      netGraphGfx.x = point.x - point.ax * NET_GRAPH_WIDTH * net.scale - stage.x;
+      netGraphGfx.y = top + NET_TEXT_HEIGHT * net.scale - stage.y;
+    }
+  }
+
+  // Sets the HUD layout (hudLayout.js resolveHudLayout): from the player's settings, or the one
+  // being edited in the HUD editor. Called when those change, never per frame.
+  this.setHudLayout = function(layout){
+    hudLayout = layout || defaultHudLayout();
+    // FPS, input lag and the network graph keep their renderer variables as the switch.
+    if (layout){
+      if (thisRenderer.showFPS !== layout.fps.visible) thisRenderer.showFPS = layout.fps.visible;
+      if (thisRenderer.showInputLag !== layout.inputLag.visible) thisRenderer.showInputLag = layout.inputLag.visible;
+      if (thisRenderer.showNetGraph !== layout.netGraph.visible) thisRenderer.showNetGraph = layout.netGraph.visible;
+    }
+    styleHud();
+    layoutHud(canvasDims.width || params.canvas.width, canvasDims.height || params.canvas.height);
+    refreshNetHud();
     applyHudVisibility();
   };
 

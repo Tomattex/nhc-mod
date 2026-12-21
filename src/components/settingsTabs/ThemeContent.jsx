@@ -10,6 +10,7 @@ import {
 import { usePlayerData } from '../../hooks/usePlayerData.jsx';
 import { nextDefaultThemeName, themeExportFileName } from '../../themes/themeIds.js';
 import { t, useT } from "../../i18n/index.js";
+import CustomCssDialog from "../CustomCssDialog.jsx";
 
 function ColorAlphaControl({ value, onChange }) {
   const parsed = parseColor(value) || { r: 0, g: 0, b: 0, a: 1 };
@@ -105,6 +106,7 @@ export default function ThemeContent({ setUnsavedGuard }) {
   const [customDerived, setCustomDerived] = useState(new Set());
   const [importMessage, setImportMessage] = useState(null); // { error: bool, text }
   const [initialEdit, setInitialEdit] = useState(null); // { name, vars } when the editor opened
+  const [editingCss, setEditingCss] = useState(false);
   const fileInputRef = useRef(null);
   const editingRef = useRef(false);
 
@@ -500,6 +502,14 @@ export default function ThemeContent({ setUnsavedGuard }) {
       {importMessage && (
         <p style={{ color: importMessage.error ? '#e56e56' : 'var(--text-secondary)', fontSize: 12, marginTop: 4 }}>{importMessage.text}</p>
       )}
+
+      {/* The player's own CSS, over the app's styles and the theme */}
+      <div style={{ display: 'flex', gap: 6 }}>
+        <button onClick={() => setEditingCss(true)} style={{ flex: 1 }}>
+          {t("Custom CSS")}
+        </button>
+      </div>
+      {editingCss && <CustomCssDialog onClose={() => setEditingCss(false)} />}
     </div>
   );
 }

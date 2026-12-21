@@ -63,6 +63,19 @@ export default {
       extrapolationCache: true,
       playerAvatarTexturePath: null
     },
+    // In-game HUD layout, arranged in Settings > Video > Edit HUD (see src/features/game/hudLayout.js):
+    // elements: { [element]: { visible, inBar, anchor, x, y, scale, opacity, color } }. Empty: the
+    // classic layout. FPS, input lag and network graph are shown or hidden by renderer.show*.
+    hud: {
+      elements: {},
+    },
+    // The player's own CSS, added after every other style while enabled (src/themes/customCss.js).
+    // lineNumbers: whether its editor shows them.
+    customCss: {
+      enabled: true,
+      code: "",
+      lineNumbers: true,
+    },
     keys: {
       up: ["KeyW", "ArrowUp"],
       down: ["KeyS", "ArrowDown"],
