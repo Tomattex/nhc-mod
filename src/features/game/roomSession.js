@@ -85,6 +85,11 @@ export function getRoomSession(room, API, { extrapolation, showControls = true }
       rows = [];
       listeners.forEach((listener) => listener());
     },
+    // Swaps the whole history at once (the replay player shows the chat of the frame it jumped to).
+    replace: (newRows) => {
+      rows = newRows.slice(-MAX_CHAT_ROWS);
+      listeners.forEach((listener) => listener());
+    },
     getSnapshot: () => rows,
     subscribe: (listener) => {
       listeners.add(listener);

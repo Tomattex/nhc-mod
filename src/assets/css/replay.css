@@ -1,0 +1,172 @@
+/* Replay player: what game.css does not already style (.replay-controls-view, .dialog...). */
+
+/* The time bar can be dragged, with the mouse or a finger */
+.replay-controls-view .timebar {
+    touch-action: none
+}
+
+.replay-controls-view .timebar.dragging .timetooltip {
+    display: block
+}
+
+/* Goal and frame buttons: icons only, a bit narrower than the others */
+.replay-controls-view button.compact {
+    padding-left: 8px;
+    padding-right: 8px
+}
+
+.replay-controls-view button.active {
+    background-color: var(--btn-primary-active)
+}
+
+/* Matches panel: a HaxBall dialog on the right side, over the field, that keeps the replay playing */
+.replay-matches-view {
+    position: absolute;
+    top: 45px;
+    right: 10px;
+    width: 340px;
+    max-width: calc(100% - 20px);
+    max-height: calc(100% - 100px);
+    z-index: 3;
+    -webkit-user-select: none;
+    user-select: none
+}
+
+.dialog.replay-matches-view>h1 {
+    margin-bottom: 10px !important
+}
+
+.replay-matches-view .analysis {
+    color: var(--text-secondary)
+}
+
+.replay-matches-view .analysis .barbg {
+    position: relative;
+    height: 6px;
+    margin-top: 4px;
+    background-color: var(--timebar-bg)
+}
+
+.replay-matches-view .analysis .bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background-color: var(--btn-primary-hover)
+}
+
+.replay-matches-view .list {
+    flex: 1;
+    min-height: 60px;
+    overflow-x: hidden;
+    overflow-y: auto
+}
+
+.replay-matches-view .list>.elem {
+    padding: 4px 6px;
+    margin-right: 6px;
+    line-height: 20px;
+    cursor: pointer
+}
+
+.replay-matches-view .list>.elem:hover {
+    background-color: var(--bg-hover)
+}
+
+.replay-matches-view .list>.elem.selected {
+    background-color: var(--bg-selected)
+}
+
+.replay-matches-view .list>.elem.pending {
+    color: var(--text-muted);
+    cursor: default
+}
+
+.replay-matches-view .list>.elem.pending:hover {
+    background-color: transparent
+}
+
+.replay-matches-view .elem>div {
+    display: flex;
+    align-items: baseline;
+    white-space: nowrap
+}
+
+.replay-matches-view .elem>div>* {
+    margin-right: 6px
+}
+
+.replay-matches-view .elem>div>:last-child {
+    margin-right: 0
+}
+
+.replay-matches-view .elem .name {
+    font-weight: 700
+}
+
+.replay-matches-view .elem .stadium,
+.replay-matches-view .elem .players>span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
+.replay-matches-view .elem .stadium,
+.replay-matches-view .elem .start {
+    color: var(--text-secondary)
+}
+
+.replay-matches-view .elem .duration,
+.replay-matches-view .elem .start {
+    margin-left: auto
+}
+
+.replay-matches-view .elem .goals {
+    font-weight: 700
+}
+
+.replay-matches-view .elem .red {
+    color: var(--team-red-text)
+}
+
+.replay-matches-view .elem .blue {
+    color: var(--team-blue-text)
+}
+
+.replay-matches-view .elem .players {
+    font-size: 12px
+}
+
+.replay-matches-view .list>.empty {
+    padding: 4px 6px;
+    color: var(--text-muted)
+}
+
+.replay-matches-view .error {
+    color: var(--text-rec-active)
+}
+
+.replay-matches-view .buttons {
+    display: flex;
+    flex-direction: row
+}
+
+.replay-matches-view .buttons>:not(:last-child) {
+    margin-right: 6px
+}
+
+.replay-matches-view .buttons .spacer {
+    flex: 1
+}
+
+/* Narrow screens (phones): frame steps stay on the keyboard, the matches button keeps its icon */
+@media (max-width: 760px) {
+    .replay-controls-view .frame-step {
+        display: none
+    }
+
+    .replay-controls-view button .label {
+        display: none
+    }
+}
