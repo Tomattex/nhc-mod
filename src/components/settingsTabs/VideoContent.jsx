@@ -4,6 +4,8 @@ import SliderOption from "../SliderOption";
 import NumericInput from "../NumericInput";
 import SelectOption from "../SelectOption";
 import playerDefaultValues from "../../hooks/PlayerDataDefaultValues";
+import HudLayoutEditor from "../../features/game/components/HudLayoutEditor.jsx";
+import { defaultHudElement, hudToggles, resolveHudLayout, savedHudLayout, updateSavedHudElement } from "../../features/game/hudLayout.js";
 
 import { getSupportedResolutions } from "../../utils/screenResolution";
 import { t, useT } from "../../i18n/index.js";
@@ -143,6 +145,19 @@ export default function VideoContent({ player, setPlayerField, roomRef }) {
     }));
   };
 
+  // HUD: the scoreboard, timer and packet loss are shown or hidden in player.hud; the FPS, input
+  // lag and network graph keep their renderer toggles (see hudLayout.js).
+  const [editingHud, setEditingHud] = useState(false);
+  const hudLayout = resolveHudLayout(player.hud, player.renderer);
+  const hudVisibleChanged = (id, value) => setPlayerField("hud", updateSavedHudElement(player.hud, id, { visible: value }));
+  const saveHud = (layout) => {
+    const toggles = hudToggles(layout);
+    setPlayerField("hud", savedHudLayout(layout));
+    setPlayerField("renderer", { ...player.renderer, ...toggles });
+    setPlayerCopy((prev) => ({ ...prev, renderer: { ...prev.renderer, ...toggles } }));
+    if (roomRef?.renderer) Object.assign(roomRef.renderer, toggles);
+  };
+
   // Display mode only applies to the NW.js desktop window; elsewhere a resolution is always stretched.
   const isDesktopWindow = typeof window.nw !== "undefined";
   const currentResolutionValue = playerCopy.renderer.resolution || "native";
@@ -261,24 +276,6 @@ export default function VideoContent({ player, setPlayerField, roomRef }) {
         onChange={(value) => rendererChanged("showAvatars", value)}
       />
       <Toggle
-        title={t("Show FPS counter")}
-        value={playerCopy.renderer.showFPS ?? playerDefaultValues.renderer.showFPS}
-        defaultValue={playerDefaultValues.renderer.showFPS}
-        onChange={(value) => rendererChanged("showFPS", value)}
-      />
-      <Toggle
-        title={t("Show Input Lag")}
-        value={playerCopy.renderer.showInputLag ?? playerDefaultValues.renderer.showInputLag}
-        defaultValue={playerDefaultValues.renderer.showInputLag}
-        onChange={(value) => rendererChanged("showInputLag", value)}
-      />
-      <Toggle
-        title={t("Show Network Graph (ping/packet loss)")}
-        value={playerCopy.renderer.showNetGraph ?? playerDefaultValues.renderer.showNetGraph}
-        defaultValue={playerDefaultValues.renderer.showNetGraph}
-        onChange={(value) => rendererChanged("showNetGraph", value)}
-      />
-      <Toggle
         title={t("Always hide on mouse move")}
         value={playerCopy.chat.alwaysHide ?? playerDefaultValues.chat.alwaysHide}
         defaultValue={playerDefaultValues.chat.alwaysHide}
@@ -328,6 +325,57 @@ export default function VideoContent({ player, setPlayerField, roomRef }) {
         defaultValue={playerDefaultValues.chat.height}
         onChange={(value) => chatChanged("height", value)}
       />
+
+      <div className="settings-group-title">{t("HUD")}</div>
+      <div className="option-row">
+        <div style={{ flex: 1 }}>{t("Position, size and color of each element")}</div>
+        <button type="button" onClick={() => setEditingHud(true)}>{t("Edit HUD")}</button>
+      </div>
+      <Toggle
+        title={t("Show scoreboard")}
+        value={hudLayout.scoreboard.visible}
+        defaultValue={defaultHudElement("scoreboard").visible}
+        onChange={(value) => hudVisibleChanged("scoreboard", value)}
+      />
+      <Toggle
+        title={t("Show timer")}
+        value={hudLayout.timer.visible}
+        defaultValue={defaultHudElement("timer").visible}
+        onChange={(value) => hudVisibleChanged("timer", value)}
+      />
+      <Toggle
+        title={t("Show FPS counter")}
+        value={playerCopy.renderer.showFPS ?? playerDefaultValues.renderer.showFPS}
+        defaultValue={playerDefaultValues.renderer.showFPS}
+        onChange={(value) => rendererChanged("showFPS", value)}
+      />
+      <Toggle
+        title={t("Show Input Lag")}
+        value={playerCopy.renderer.showInputLag ?? playerDefaultValues.renderer.showInputLag}
+        defaultValue={playerDefaultValues.renderer.showInputLag}
+        onChange={(value) => rendererChanged("showInputLag", value)}
+      />
+      <Toggle
+        title={t("Show Network Graph (ping)")}
+        value={playerCopy.renderer.showNetGraph ?? playerDefaultValues.renderer.showNetGraph}
+        defaultValue={playerDefaultValues.renderer.showNetGraph}
+        onChange={(value) => rendererChanged("showNetGraph", value)}
+      />
+      <Toggle
+        title={t("Show packet loss")}
+        value={hudLayout.packetLoss.visible}
+        defaultValue={defaultHudElement("packetLoss").visible}
+        onChange={(value) => hudVisibleChanged("packetLoss", value)}
+      />
+      {editingHud && (
+        <HudLayoutEditor
+          hud={player.hud}
+          renderer={player.renderer}
+          room={roomRef}
+          onSave={saveHud}
+          onClose={() => setEditingHud(false)}
+        />
+      )}
     </div>
   );
 }

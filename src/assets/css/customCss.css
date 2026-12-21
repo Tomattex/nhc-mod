@@ -1,0 +1,141 @@
+/* Custom CSS dialog (CustomCssDialog.jsx), over the settings window */
+.custom-css-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(0, 0, 0, .4)
+}
+
+.custom-css-view {
+    position: relative;
+    width: 760px;
+    max-width: calc(100vw - 20px);
+    height: 620px;
+    max-height: calc(100vh - 20px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .5)
+}
+
+.custom-css-view .custom-css-hint {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4em;
+    color: var(--text-secondary)
+}
+
+.custom-css-view .custom-css-options {
+    display: flex;
+    gap: 6px
+}
+
+.custom-css-view .custom-css-options>.toggle {
+    flex: 1
+}
+
+/* Toggle.jsx as in the settings window */
+.custom-css-view .toggle {
+    line-height: 25px;
+    cursor: default
+}
+
+.custom-css-view .toggle i {
+    margin-right: 5px
+}
+
+.custom-css-view .toggle:hover {
+    background-color: var(--bg-hover)
+}
+
+/* Code editor: line numbers next to a textarea that scrolls them along */
+.custom-css-view .custom-css-editor {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 120px;
+    border: 1px solid var(--bg-secondary);
+    border-radius: 5px;
+    background-color: var(--bg-secondary);
+    overflow: hidden
+}
+
+.custom-css-view .custom-css-editor:focus-within {
+    border-color: var(--border-input-focus)
+}
+
+.custom-css-view .custom-css-gutter,
+.custom-css-view .custom-css-editor textarea {
+    font-family: Consolas, "Liberation Mono", Menlo, "Courier New", monospace;
+    font-size: 13px;
+    line-height: 18px;
+    padding-top: 6px;
+    padding-bottom: 6px
+}
+
+.custom-css-view .custom-css-gutter {
+    flex: 0 0 auto;
+    min-width: 2ch;
+    margin: 0;
+    padding-left: 8px;
+    padding-right: 8px;
+    overflow: hidden;
+    border-right: 1px solid var(--bg-hover);
+    color: var(--text-muted);
+    text-align: right;
+    -webkit-user-select: none;
+    user-select: none
+}
+
+.custom-css-view .custom-css-editor textarea {
+    flex: 1 1 auto;
+    min-width: 0;
+    box-sizing: border-box;
+    padding-left: 8px;
+    padding-right: 8px;
+    border: none;
+    outline: none;
+    resize: none;
+    background: none;
+    color: var(--text-primary);
+    white-space: pre;
+    overflow: auto;
+    tab-size: 2;
+    scrollbar-width: thin
+}
+
+.custom-css-view .custom-css-editor textarea::placeholder {
+    color: var(--text-muted)
+}
+
+.custom-css-view .custom-css-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: 12px;
+    color: var(--text-secondary)
+}
+
+.custom-css-view .custom-css-message {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-secondary)
+}
+
+.custom-css-view .custom-css-error {
+    color: var(--btn-danger-hover)
+}
+
+.custom-css-view .custom-css-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px
+}
+
+.custom-css-view .custom-css-spacer {
+    flex: 1
+}
+
+.custom-css-view .custom-css-buttons .theme-editor-unsaved {
+    flex: 0 0 auto
+}

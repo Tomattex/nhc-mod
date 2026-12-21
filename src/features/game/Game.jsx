@@ -31,6 +31,8 @@ import PluginButtons from "../plugins/PluginButtons.jsx";
 import { drawOverlays, emit as emitClientEvent, frameRendered, hasOverlays, isHudHidden, pingChanged, playerLeftRoom, runChatCommand, setCurrentRoom } from "../plugins/clientPlugins.js";
 import { wantsTouchControls } from "../../platform/index.js";
 import { getRoomSession } from './roomSession.js';
+import { resolveHudLayout } from "./hudLayout.js";
+import { getHudPreview, subscribeHudPreview } from "./hudPreview.js";
 import { t, useT } from "../../i18n/index.js";
 
 function Sound(volume) {
@@ -507,6 +509,7 @@ export default function Game({ roomRef, usingCustomAPI }) {
       try {
         defaultRendererObj = await createGameRenderer(API, canvas, player.renderer, {
           isCancelled: () => cancelled,
+          hud: player.hud,
           onRequestAnimationFrame: (state) => {
             benchmarkRef.current?.onFrame(state);
             frameRendered(performance.now(), room._lastInputTime);
@@ -653,6 +656,17 @@ export default function Game({ roomRef, usingCustomAPI }) {
   useEffect(() => {
     keysHandlerRef.current?.setKeys(player.keys);
   }, [player.keys]);
+
+  // The HUD texts the renderer draws (FPS, input lag, network): placed as the player's HUD layout
+  // says, or as the HUD editor's while it is open (live preview). GameStateGUI does the same.
+  const { showFPS, showInputLag, showNetGraph } = player.renderer;
+  useEffect(() => {
+    if (!rendererObj?.setHudLayout) return;
+    const saved = resolveHudLayout(player.hud, { showFPS, showInputLag, showNetGraph });
+    const apply = () => rendererObj.setHudLayout(getHudPreview() ?? saved);
+    apply();
+    return subscribeHudPreview(apply);
+  }, [rendererObj, player.hud, showFPS, showInputLag, showNetGraph]);
 
   const changeScoreLimit = useCallback((value) => {
     setScoreLimit(value);

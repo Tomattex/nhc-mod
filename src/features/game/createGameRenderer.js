@@ -6,6 +6,7 @@ import typing from '../../assets/images/typing.png';
 import { loadImage } from "../../utils/loadImage.js";
 import { resolveAvatarUrl } from "../avatar/avatarStore.js";
 import { getDiscColor, getDiscTexture, getPlayerAvatarUrl } from "../plugins/clientPlugins.js";
+import { resolveHudLayout } from "./hudLayout.js";
 
 // Player renderer settings copied onto every new renderer (rooms and replays).
 const RENDERER_OPTIONS = ["webGPU", "discLineWidth", "generalLineWidth", "resolutionScale", "showTeamColors", "showAvatars", "showChatIndicators", "showFPS", "showInputLag", "showNetGraph", "targetFPS", "displayMode", "resolution", "playerAvatarTexturePath"];
@@ -13,7 +14,8 @@ const RENDERER_OPTIONS = ["webGPU", "discLineWidth", "generalLineWidth", "resolu
 // Builds the default renderer with the player's settings and zoom applied.
 // It is not initialized: hand it to room.setRenderer(), or set .room and call initialize().
 // Resolves to null if isCancelled() turns true while the images load.
-export async function createGameRenderer(API, canvas, settings, { isCancelled, ...params } = {}) {
+// hud: the player's HUD layout (player.hud, see hudLayout.js); without it, the classic one.
+export async function createGameRenderer(API, canvas, settings, { isCancelled, hud, ...params } = {}) {
   const imgs = await Promise.all([grass, concrete, concrete2, typing].map(loadImage));
   if (isCancelled?.()) return null;
   const rendererObj = new defaultRenderer(API, {
@@ -23,6 +25,7 @@ export async function createGameRenderer(API, canvas, settings, { isCancelled, .
     ...params,
   });
   for (const option of RENDERER_OPTIONS) rendererObj[option] = settings[option];
+  rendererObj.setHudLayout(resolveHudLayout(hud, settings));
   // The settings keep a reference to the stored avatar; the renderer needs a URL it can load.
   rendererObj.playerAvatarTexturePath = await resolveAvatarUrl(settings.playerAvatarTexturePath);
   if (isCancelled?.()) return null;
