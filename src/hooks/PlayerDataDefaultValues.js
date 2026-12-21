@@ -21,6 +21,15 @@ export default {
       main: true,
       highlight: true,
       gain: 1,
+      // Each sound has its switch (chat, crowd and highlight above too), a volume (0-1) and an
+      // optional file of the player's ("sound:<sha256>", in IndexedDB; null = the default sound).
+      // No "version" here on purpose: see src/features/audio/soundSettings.js.
+      goal: true,
+      kick: true,
+      join: true,
+      leave: true,
+      volumes: { goal: 1, kick: 1, chat: 1, highlight: 1, join: 1, leave: 1, crowd: 1 },
+      files: { goal: null, kick: null, chat: null, highlight: null, join: null, leave: null, crowd: null },
     },
     renderer: {
       webGPU: true,

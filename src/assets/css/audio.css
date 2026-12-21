@@ -1,0 +1,109 @@
+/* Settings > Sound: the master row, then a row per sound (switch, volume, preview, own file). */
+.settings-view .sound-settings .sound-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px 8px
+}
+
+.settings-view .sound-settings .sound-master {
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--bg-hover)
+}
+
+.settings-view .sound-settings .sound-row-name {
+    flex: 1 1 150px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 4px;
+    border-radius: 4px
+}
+
+.settings-view .sound-settings .sound-row .sound-row-name i {
+    margin-right: 0
+}
+
+.settings-view .sound-settings .sound-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap
+}
+
+.settings-view .sound-settings .sound-master .sound-name {
+    font-weight: bold
+}
+
+.settings-view .sound-settings .sound-row.off .sound-name {
+    color: var(--text-muted)
+}
+
+.settings-view .sound-settings .sound-row-name .sound-help {
+    color: var(--text-muted);
+    cursor: help
+}
+
+.settings-view .sound-settings .sound-row-name .addon-badge {
+    line-height: normal;
+    white-space: nowrap
+}
+
+.settings-view .sound-settings .addon-badge.sound-custom {
+    background-color: var(--btn-primary);
+    color: var(--text-primary)
+}
+
+.settings-view .sound-settings .sound-row-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px
+}
+
+.settings-view .sound-settings .sound-row-controls .slider {
+    width: 90px
+}
+
+.settings-view .sound-settings .sound-volume {
+    width: 34px;
+    text-align: right;
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums
+}
+
+.settings-view .sound-settings .sound-row-controls > i {
+    color: var(--text-secondary)
+}
+
+.settings-view .sound-settings .sound-row-controls button,
+.settings-view .sound-settings .sound-row-controls .file-btn label {
+    padding: 4px 8px;
+    font-size: 12px
+}
+
+.settings-view .sound-settings .sound-row-controls .sound-hidden {
+    visibility: hidden
+}
+
+.settings-view .sound-settings .sound-row-controls .file-btn.busy label {
+    background-color: var(--btn-disabled);
+    cursor: default
+}
+
+.settings-view .sound-settings .sound-error {
+    font-size: 12px;
+    color: var(--btn-danger-hover);
+    overflow-wrap: anywhere
+}
+
+.settings-view .sound-settings .sound-hint {
+    font-size: 11px;
+    color: var(--text-secondary)
+}
+
+.settings-view .sound-settings .sound-row-help {
+    flex-basis: 100%;
+    padding-left: 26px
+}

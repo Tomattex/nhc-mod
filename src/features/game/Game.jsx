@@ -14,13 +14,8 @@ import ChatBox from './components/ChatBox.jsx';
 import RoomHeader from './components/RoomHeader.jsx';
 import GameCanvas from './components/GameCanvas.jsx';
 import GameStateGUI from './components/GameStateGUI.jsx';
-import chatSnd from "../../assets/sounds/chat.ogg"
-import crowdSnd from "../../assets/sounds/crowd.ogg"
-import goalSnd from "../../assets/sounds/goal.ogg"
-import highlightSnd from "../../assets/sounds/highlight.wav"
-import joinSnd from "../../assets/sounds/join.ogg"
-import kickSnd from "../../assets/sounds/kick.ogg"
-import leaveSnd from "../../assets/sounds/leave.ogg"
+import { createSoundEngine } from "../audio/soundEngine.js";
+import { announcementSound, chatMessageSound } from "../audio/soundSettings.js";
 import Popup from '../../components/Popup.jsx'
 import { useCallback } from "react";
 import SoundButton from "./components/SoundButton.jsx";
@@ -32,28 +27,6 @@ import { drawOverlays, emit as emitClientEvent, frameRendered, hasOverlays, isHu
 import { wantsTouchControls } from "../../platform/index.js";
 import { getRoomSession } from './roomSession.js';
 import { t, useT } from "../../i18n/index.js";
-
-function Sound(volume) {
-  this.audio = new (window.AudioContext || window.webkitAudioContext)();
-  this.gain = this.audio.createGain();
-  this.gain.gain.value = volume;
-  this.gain.connect(this.audio.destination);
-  this.loadSound = (path) => {
-    return fetch(path).then(res => {
-      if (!res.ok) throw new Error("failed load");
-      return res.arrayBuffer();
-    }).then(buf => new Promise((resolve, reject) =>
-      this.audio.decodeAudioData(buf, resolve, reject)
-    ));
-  };
-  this.playSound = (sound) => {
-    if (!sound) return;
-    const src = this.audio.createBufferSource();
-    src.buffer = sound;
-    src.connect(this.gain);
-    src.start();
-  };
-}
 
 export default function Game({ roomRef, usingCustomAPI }) {
   useT();
@@ -494,13 +467,11 @@ export default function Game({ roomRef, usingCustomAPI }) {
     setTeamsLocked(room.state?.teamsLocked ?? true);
     setIsAdmin(room.currentPlayer.isAdmin);
     if (!room.gameState) setShowRoomView(true);
-    const s = new Sound(player.sound.gain);
+    const s = createSoundEngine();
     soundInstanceRef.current = s;
     soundRef.current = s;
-    Promise.all([chatSnd, crowdSnd, goalSnd, highlightSnd, joinSnd, kickSnd, leaveSnd].map(url => s.loadSound(url)))
-      .then(([chatB, crowdB, goalB, hiB, joinB, kickB, leaveB]) => {
-        s.chat = chatB; s.crowd = crowdB; s.goal = goalB; s.highlight = hiB; s.join = joinB; s.kick = kickB; s.leave = leaveB;
-      }).catch(err => { console.warn("sound load", err); });
+    s.applySettings(player.sound);
+    s.startCrowd(() => room.gameState);
     let defaultRendererObj;
     let uninstallExtrapolationCache = null;
     const initRenderer = async () => {
@@ -537,9 +508,7 @@ export default function Game({ roomRef, usingCustomAPI }) {
       room.setRenderer(null);
       defaultRendererObj = null;
       room.renderer = null;
-      if (soundRef.current && soundRef.current.audio) {
-          soundRef.current.audio.close();
-      }
+      s.dispose();
       if (roomRef) {
           roomRef.current = null;
       }
@@ -548,16 +517,22 @@ export default function Game({ roomRef, usingCustomAPI }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Sound settings apply right away, also when changed in the Settings opened in this room.
+  useEffect(() => {
+    soundRef.current?.applySettings(player.sound);
+  }, [player.sound]);
+
   useEffect(() => {
     const room = roomRef?.current;
     if (!room) return;
-    const s = soundRef.current;
+    // Whether each sound is heard (and how loud) is up to the engine, from the Sound settings.
+    const play = (name) => soundRef.current?.play(name);
 
     const updatePlayers = () => setPlayers([...room.players]);
     return session.subscribeEvents({
       onAfterStadiumChange: (stadium) => setStadiumName(stadium.name),
       onAfterTeamGoal: () => {
-        if (player.sound.main) s.playSound(s.goal);
+        play("goal");
       },
       onAfterPlayerAdminChange: (id, admin) => {
         updatePlayers();
@@ -565,17 +540,17 @@ export default function Game({ roomRef, usingCustomAPI }) {
       },
       onAfterPlayerTeamChange: updatePlayers,
       onAfterAutoTeams: updatePlayers,
-      onAfterPlayerChat: () => {
-        if (player.sound.chat) s.playSound(s.chat);
+      onAfterPlayerChat: (id, message) => {
+        play(chatMessageSound(message, room.currentPlayer?.name, id === room.currentPlayerId));
       },
       onAfterPlayerJoin: () => {
         updatePlayers();
-        if (player.sound.chat) s.playSound(s.join);
+        play("join");
       },
       onAfterPlayerLeave: (playerObj) => {
         updatePlayers();
         if (playerObj) playerLeftRoom(playerObj.id);
-        if (player.sound.main) s.playSound(s.leave);
+        play("leave");
       },
       onAfterTeamsLockChange: setTeamsLocked,
       onAfterGameStop: () => {
@@ -587,16 +562,16 @@ export default function Game({ roomRef, usingCustomAPI }) {
         setGameStarted(true);
       },
       onAfterAnnouncement: (_msg, _color, _style, sound) => {
-        if (sound === 1 && player.sound.chat) s.playSound(s.chat);
-        if (sound === 2 && player.sound.chat) s.playSound(s.highlight);
+        const name = announcementSound(sound);
+        if (name) play(name);
       },
       onAfterPlayerBallKick: () => {
-        if (player.sound.main) s.playSound(s.kick);
+        play("kick");
       },
       onAfterScoreLimitChange: setScoreLimit,
       onAfterTimeLimitChange: setTimeLimit,
     });
-  }, [session, player.sound, roomRef]);
+  }, [session, roomRef]);
 
   useEffect(() => session.subscribe(handleActivity), [session, handleActivity]);
 
