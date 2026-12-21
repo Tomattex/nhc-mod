@@ -28,6 +28,7 @@ import PluginButtons from "../plugins/PluginButtons.jsx";
 import { drawOverlays, emit as emitClientEvent, frameRendered, hasOverlays, isHudHidden, pingChanged, playerLeftRoom, runChatCommand, setCurrentRoom } from "../plugins/clientPlugins.js";
 import { wantsTouchControls } from "../../platform/index.js";
 import { getRoomSession } from './roomSession.js';
+import { getStadiumStore } from "../stadiums/stadiumLibrary.js";
 import { t, useT } from "../../i18n/index.js";
 import { useClips } from "../clips/useClips.js";
 import { keyLabel } from "../plugins/keyNames.js";
@@ -339,8 +340,7 @@ export default function Game({ roomRef, usingCustomAPI }) {
           break;
         }
         // Into the saved stadiums of the stadium manager (Pick), which skips stadiums already saved.
-        import("../stadiums/stadiumLibrary.js")
-          .then(({ getStadiumStore }) => getStadiumStore().saveStadium(stadium))
+        getStadiumStore().saveStadium(stadium)
           .then(({ record, duplicate }) => chatApi.receiveNotice(duplicate
             ? t("Already saved as \"{name}\".", { name: record.name })
             : t("Stadium stored successfully.")))

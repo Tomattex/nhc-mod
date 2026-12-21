@@ -9,6 +9,7 @@ import { countByFilter, filterInstalled, findUpdates, groupVariables } from "../
 import PluginCatalog from "./PluginComponents/PluginCatalog.jsx";
 import AddonDescription from "./PluginComponents/AddonDescription.jsx";
 import ConfirmDialog from "../ConfirmDialog.jsx";
+import { copyText } from "../../utils/copyText.js";
 import { createAddonInstance, getSessionFile, isAllowedIn, isPersistable, setSessionFile } from "../../features/plugins/addons.js";
 import VariableEditor from "./PluginComponents/VariableEditor.jsx";
 import { t, useT } from "../../i18n/index.js";
@@ -49,16 +50,6 @@ function modeLabel(metadata, API) {
   if (create && !join) return t("Host only");
   if (join && !create) return t("Join only");
   return null;
-}
-
-// Puts text in the clipboard (NW.js has its own clipboard; elsewhere the browser's).
-async function copyText(text) {
-  const nwClipboard = window.nw?.Clipboard?.get?.();
-  if (nwClipboard) {
-    nwClipboard.set(text, "text");
-    return;
-  }
-  await navigator.clipboard.writeText(text);
 }
 
 const isScript = (file) => /\.js$/i.test(file.name);
