@@ -3,6 +3,7 @@ import { usePlayerData } from "../hooks/usePlayerData.jsx";
 import SoundContent from "./settingsTabs/SoundContent.jsx";
 import VideoContent from "./settingsTabs/VideoContent.jsx";
 import InputContent from "./settingsTabs/InputContent.jsx";
+import ClipsContent from "./settingsTabs/ClipsContent.jsx";
 import MiscContent from "./settingsTabs/MiscContent.jsx";
 import ThemeContent from "./settingsTabs/ThemeContent.jsx";
 import PluginsContent from "./settingsTabs/PluginsContent.jsx";
@@ -57,6 +58,7 @@ function SettingsPopup({onClose, setCloseGuard, roomRef /*PlayerDataProvider*/})
       case "sound": return <SoundContent player={player} setPlayerField={setPlayerFieldCb} />;
       case "video": return <VideoContent player={player} setPlayerField={setPlayerFieldCb} roomRef={roomRef} />;
       case "input": return <InputContent player={player} setPlayerField={setPlayerFieldCb} />;
+      case "clips": return <ClipsContent player={player} setPlayerField={setPlayerFieldCb} roomRef={roomRef} />;
       case "misc": return <MiscContent player={player} setPlayerField={setPlayerFieldCb} roomRef={roomRef} />;
       case "theme": return <ThemeContent setUnsavedGuard={setUnsavedGuard} />;
       case "plugins": return <PluginsContent player={player} setPlayerField={setPlayerFieldCb} roomRef={roomRef} />;
@@ -90,6 +92,13 @@ function SettingsPopup({onClose, setCloseGuard, roomRef /*PlayerDataProvider*/})
             className={activeTab === "input" ? "active" : ""}
           >
           {t("Input")}
+          </button>
+          <button
+            onClick={() => selectTab("clips")}
+            data-hook="clipsbtn"
+            className={activeTab === "clips" ? "active" : ""}
+          >
+          {t("Clips")}
           </button>
           <button 
             onClick={() => selectTab("misc")} 

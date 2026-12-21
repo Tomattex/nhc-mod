@@ -67,6 +67,8 @@ export function getRoomSession(room, API, { extrapolation, showControls = true }
     onAfterTimeLimitChange: (value, byId) => notice(withActor(t("Time limit set to {value}", { value }), byId)),
     onAfterTeamGoal: () => {},
     onAfterPlayerBallKick: () => {},
+    // Every game tick, for subscribers that follow the game frame by frame (clips).
+    onAfterGameTick: () => {},
   };
 
   for (const [event, handler] of Object.entries(handlers)) {

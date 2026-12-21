@@ -27,12 +27,16 @@ import { drawOverlays, emit as emitClientEvent, frameRendered, hasOverlays, isHu
 import { wantsTouchControls } from "../../platform/index.js";
 import { getRoomSession } from './roomSession.js';
 import { t, useT } from "../../i18n/index.js";
+import { useClips } from "../clips/useClips.js";
+import { keyLabel } from "../plugins/keyNames.js";
 
 export default function Game({ roomRef, usingCustomAPI }) {
   useT();
   const API = useMemo(()=>(usingCustomAPI || window.API), [usingCustomAPI]);
   const session = useMemo(() => getRoomSession(roomRef.current, API), [roomRef, API]);
   const { player, setPlayerField } = usePlayerData();
+  // Before the room effects: on leave, the recorder is given back before the room is left.
+  const clips = useClips(roomRef, session, API, player.clips);
   const [roomName, setRoomName] = useState(null);
   const [stadiumName, setStadiumName] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -733,6 +737,16 @@ export default function Game({ roomRef, usingCustomAPI }) {
         )}
         <SoundButton sound={player.sound} soundInstance={soundInstanceRef.current} setPlayerField={setPlayerField}></SoundButton>
         <button data-hook="menu" disabled={!gameStarted} onClick={handleMenu}><i className="icon-menu" />{t("Menu")}<span className="tooltip">{t("Toggle room view")} [Escape]</span></button>
+        {clips.canSave && (
+          // Blurred so a later Space (kick) does not press it again.
+          <button data-hook="clip" onClick={(e) => { e.currentTarget.blur(); clips.saveClip(); }}>
+            <i className="icon-star" />{t("Clip")}
+            <span className="tooltip">
+              {t("Save the last {seconds} seconds as a clip", { seconds: clips.seconds })}
+              {clips.hotkey.length > 0 && ` [${clips.hotkey.map(keyLabel).join(", ")}]`}
+            </span>
+          </button>
+        )}
         <PluginButtons place="game" />
         <button data-hook="settings" onClick={handleSettings}><i className="icon-cog" /></button>
       </div>
