@@ -5,7 +5,8 @@ import { formatReplayTime } from "./replayTimeline.js";
 
 // The matches found in the replay (each game started and stopped). Picking one restricts the
 // time bar to it, so it can be watched on its own; "Full replay" goes back to the whole file.
-export default function ReplayMatches({ index, totalFrames, selectedId, onSelect, onExport, exportError, onClose }) {
+// "Stats" opens the statistics of the selected match (or of the whole replay).
+export default function ReplayMatches({ index, totalFrames, selectedId, onSelect, onExport, onStats, exportError, onClose }) {
   useT();
   useDismissable(onClose);
   const matches = index?.matches ?? [];
@@ -63,6 +64,9 @@ export default function ReplayMatches({ index, totalFrames, selectedId, onSelect
       <div className="buttons">
         <button data-hook="export" disabled={!selected || selected.end == null} onClick={() => onExport(selected)}>
           {t("Export match")}<span className="tooltip">{t("Save this match alone as a replay file")}</span>
+        </button>
+        <button data-hook="stats" onClick={() => onStats(selected?.id ?? null)}>
+          {t("Stats")}<span className="tooltip">{selected ? t("Statistics of this match") : t("Statistics of the whole replay")}</span>
         </button>
         <div className="spacer" />
         <button data-hook="close" onClick={onClose}>

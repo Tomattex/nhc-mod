@@ -8,6 +8,7 @@
 // Frames go from 0 to totalFrames, both included.
 import { getRoomSession } from "../game/roomSession.js";
 import { FRAMES_PER_SECOND } from "./replayTimeline.js";
+import { createStatsCollector } from "./replayStats.js";
 
 // Replay events that the renderer and the chat session listen to.
 export const FORWARDED_EVENTS = [
@@ -158,6 +159,9 @@ export function createReplayEngine(API, bytes, options = {}) {
   const matches = [];
   let openMatch = null;
   const goals = [];
+  // Player and team statistics of each match, fed every analyzed frame (replayStats.js).
+  const stats = createStatsCollector();
+  const statsCache = { key: null, value: null };
   const chat = []; // { frame, row }, rows formatted by the same session code as the live chat
   let changed = true; // matches or goals changed since the last snapshot for the UI
   let indexCursor = null; // null once the analysis is over
@@ -197,13 +201,19 @@ export function createReplayEngine(API, bytes, options = {}) {
     };
     for (const player of state.players) addTeamPlayer(openMatch, player.id, teamOf(player));
     matches.push(openMatch);
+    stats.beginMatch(openMatch.id, state, indexCursor.frame);
     changed = true;
   };
   const closeMatch = (end) => {
     if (!openMatch) return;
     openMatch.end = end;
     // A game started and stopped within the same frame was never played.
-    if (openMatch.end <= openMatch.start) matches.pop();
+    if (openMatch.end <= openMatch.start) {
+      matches.pop();
+      stats.discardMatch(openMatch.id);
+    } else {
+      stats.endMatch(end);
+    }
     openMatch = null;
     changed = true;
   };
@@ -217,7 +227,11 @@ export function createReplayEngine(API, bytes, options = {}) {
       case "onGameStop":
         closeMatch(indexCursor.frame);
         break;
+      case "onPlayerBallKick":
+        stats.kick(args[0]);
+        break;
       case "onTeamGoal": {
+        stats.goal(args[0]);
         const goal = { frame: indexCursor.frame, team: args[0] };
         goals.push(goal);
         if (openMatch) {
@@ -352,6 +366,7 @@ export function createReplayEngine(API, bytes, options = {}) {
   const indexStep = () => {
     indexCursor.advance();
     checkGame();
+    stats.frame(indexCursor.frame, indexCursor.room.state);
     if (indexCursor.frame % interval === 0) addKeyframe();
   };
 
@@ -434,6 +449,16 @@ export function createReplayEngine(API, bytes, options = {}) {
       return () => indexListeners.delete(fn);
     },
     getIndex: () => indexSnapshot,
+    // Player and team statistics of match `matchId` (null: every match of the replay), as far as
+    // the analysis got (see replayStats.js). Computed again only once the analysis went on.
+    getStats(matchId = null) {
+      const key = `${stats.version}|${matchId}`;
+      if (statsCache.key !== key) {
+        statsCache.key = key;
+        statsCache.value = stats.summarize(matchId);
+      }
+      return statsCache.value;
+    },
     // The chat rows the chat shows at `frame` (as if the replay had been played up to there).
     chatAt(frame) {
       const count = chatCount(frame);
