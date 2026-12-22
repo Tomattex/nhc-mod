@@ -133,7 +133,7 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 // - onSeek({ from, to, layoutChanged, chatChanged }): a seek finished (the renderer, room info and
 //   chat must catch up with what was skipped).
 // - onPlayingChange(playing): playback started or stopped (also when it reaches the end).
-// - keyframeInterval, memoryBudget, now, scheduler: for tests.
+// - keyframeInterval, memoryBudget, now, scheduler, createStats (the stats collector): for tests.
 export function createReplayEngine(API, bytes, options = {}) {
   const now = options.now ?? (() => performance.now());
   const scheduler = options.scheduler ?? createTaskScheduler();
@@ -160,8 +160,20 @@ export function createReplayEngine(API, bytes, options = {}) {
   let openMatch = null;
   const goals = [];
   // Player and team statistics of each match, fed every analyzed frame (replayStats.js).
-  const stats = createStatsCollector();
+  const stats = (options.createStats ?? createStatsCollector)();
   const statsCache = { key: null, value: null };
+  // A failure in the statistics stops them (what was collected stays), never the analysis:
+  // seeking, the matches and their export do not depend on them.
+  let statsOn = true;
+  const feedStats = (method, ...args) => {
+    if (!statsOn) return;
+    try {
+      stats[method](...args);
+    } catch (error) {
+      statsOn = false;
+      console.error("Replay statistics stopped:", error);
+    }
+  };
   const chat = []; // { frame, row }, rows formatted by the same session code as the live chat
   let changed = true; // matches or goals changed since the last snapshot for the UI
   let indexCursor = null; // null once the analysis is over
@@ -201,7 +213,7 @@ export function createReplayEngine(API, bytes, options = {}) {
     };
     for (const player of state.players) addTeamPlayer(openMatch, player.id, teamOf(player));
     matches.push(openMatch);
-    stats.beginMatch(openMatch.id, state, indexCursor.frame);
+    feedStats("beginMatch", openMatch.id, state, indexCursor.frame);
     changed = true;
   };
   const closeMatch = (end) => {
@@ -210,9 +222,9 @@ export function createReplayEngine(API, bytes, options = {}) {
     // A game started and stopped within the same frame was never played.
     if (openMatch.end <= openMatch.start) {
       matches.pop();
-      stats.discardMatch(openMatch.id);
+      feedStats("discardMatch", openMatch.id);
     } else {
-      stats.endMatch(end);
+      feedStats("endMatch", end);
     }
     openMatch = null;
     changed = true;
@@ -228,10 +240,10 @@ export function createReplayEngine(API, bytes, options = {}) {
         closeMatch(indexCursor.frame);
         break;
       case "onPlayerBallKick":
-        stats.kick(args[0]);
+        feedStats("kick", args[0]);
         break;
       case "onTeamGoal": {
-        stats.goal(args[0]);
+        feedStats("goal", args[0]);
         const goal = { frame: indexCursor.frame, team: args[0] };
         goals.push(goal);
         if (openMatch) {
@@ -366,7 +378,7 @@ export function createReplayEngine(API, bytes, options = {}) {
   const indexStep = () => {
     indexCursor.advance();
     checkGame();
-    stats.frame(indexCursor.frame, indexCursor.room.state);
+    feedStats("frame", indexCursor.frame, indexCursor.room.state);
     if (indexCursor.frame % interval === 0) addKeyframe();
   };
 
@@ -450,12 +462,19 @@ export function createReplayEngine(API, bytes, options = {}) {
     },
     getIndex: () => indexSnapshot,
     // Player and team statistics of match `matchId` (null: every match of the replay), as far as
-    // the analysis got (see replayStats.js). Computed again only once the analysis went on.
+    // the analysis got (see replayStats.js), or null if they failed. Computed again only once the
+    // analysis went on.
     getStats(matchId = null) {
       const key = `${stats.version}|${matchId}`;
       if (statsCache.key !== key) {
         statsCache.key = key;
-        statsCache.value = stats.summarize(matchId);
+        try {
+          statsCache.value = stats.summarize(matchId);
+        } catch (error) {
+          console.error("Replay statistics could not be summarized:", error);
+          statsOn = false;
+          statsCache.value = null;
+        }
       }
       return statsCache.value;
     },

@@ -10,13 +10,14 @@
 //   Holding the ball counts once; the player with the last touch has the ball (possession).
 // - release: the moment the ball leaves the player with it (or is kicked). What happens next
 //   decides what that release was:
-// - shot: a release in the attacking half whose straight path heads to the opponent goal line and
-//   is fast enough to reach it, or any release that scores. On target: the path crosses the goal
+// - shot: a kick in the attacking half whose straight path heads to the opponent goal line and is
+//   fast enough to reach it, or any release that scores. On target: the path crosses the goal
 //   mouth. Outcomes: goal, saved (on target, first touched by the defending player nearest his own
-//   goal: the keeper), blocked (touched by another opponent before reaching the goal line), off
-//   target, or post (headed between the posts but it did not go in, untouched: the woodwork; like
-//   off target, it is not a shot on target). A teammate touching it on its way makes it a pass (a
-//   cross) instead.
+//   goal: the keeper; a wide one he collects is off target), blocked (touched by another opponent
+//   before reaching the goal line, while headed between the posts or wide by less than a ball:
+//   cut out further away, it was a ball played forward and intercepted), off target, or post
+//   (headed between the posts but it did not go in, untouched: the woodwork; like off target, it
+//   is not a shot on target). A teammate touching it on its way makes it a pass (a cross) instead.
 // - xG: chance of a shot like that going in, from the angle the goal mouth covers from the ball,
 //   the ball speed, and how much of that angle opponents cover (a logistic model, see expectedGoal).
 //   xGOT (shots on target only): chance of going in once its path is known, from how far the
@@ -25,8 +26,10 @@
 // - pass: a kick, or a push that sends the ball PASS_MIN_TRAVEL or more, next touched by another
 //   player: completed if a teammate (within PASS_MAX_FRAMES), failed if an opponent.
 // - key pass: a completed pass whose receiver shoots before anyone else touches the ball (within
-//   KEY_PASS_FRAMES). Big chance created (BCC): a key pass for a shot of xG >= BIG_CHANCE_XG.
-//   xA: the xG of the shots a player's passes set up. Assist: the receiver of that pass scores.
+//   CHANCE_FRAMES). Big chance created (BCC): a key pass for a shot of xG >= BIG_CHANCE_XG.
+//   xA: the xG of the shots a player's passes set up. Assist: a key pass whose shot scores.
+// - players: one row per name and team (who left and joined again is still one player; the same
+//   name in both teams is two).
 // - interception: the first touch of an opponent's pass (within INTERCEPT_FRAMES).
 // - clearance: a kick from the player's own defensive third, sent away from his goal, that does
 //   not reach a teammate (it is a pass when it does).
@@ -59,8 +62,7 @@ const PASS_MIN_TRAVEL = 35;
 const PASS_MAX_FRAMES = 5 * FPS;
 const LOOSE_FRAMES = 3 * FPS;
 const INTERCEPT_FRAMES = 3 * FPS;
-const KEY_PASS_FRAMES = 5 * FPS;
-const ASSIST_FRAMES = 10 * FPS;
+const CHANCE_FRAMES = 5 * FPS; // a pass sets up the shot (key pass) or the goal (assist) taken this soon
 const GOAL_AFTER_SAVE_FRAMES = 2 * FPS;
 const SHOT_MIN_SPEED = 1.5;
 const SHOT_MISS_FRAMES = 6; // a shot is over this long after it would have reached the goal line
@@ -95,7 +97,7 @@ function createRecord(name) {
   const record = createCounters();
   record.name = name;
   record.teamFrames = [0, 0, 0];
-  record.heat = new Uint16Array(HEAT_COLS * HEAT_ROWS);
+  record.heat = new Uint32Array(HEAT_COLS * HEAT_ROWS);
   return record;
 }
 
@@ -243,7 +245,8 @@ export function createStatsCollector({ trace = null } = {}) {
       red: gameState?.redScore ?? 0,
       blue: gameState?.blueScore ?? 0,
       teams: [null, createRecord("red"), createRecord("blue")],
-      players: new Map(), // name -> record
+      players: new Map(), // "<id>|<name>" -> record (one person: merged by name and team in matchResult)
+      presence: new Map(), // name -> { frames, last }: frames with someone of that name on the field
       byId: new Map(), // player id -> entry { id, rec, team, disc, gap, touching, wasTouching, seen, kickFrame }
       shots: [],
       possession: {
@@ -262,12 +265,18 @@ export function createStatsCollector({ trace = null } = {}) {
     let entry = m.byId.get(player.id);
     const name = player.name ?? `#${player.id}`;
     if (!entry || entry.rec.name !== name) {
-      let rec = m.players.get(name);
+      const key = `${player.id}|${name}`;
+      let rec = m.players.get(key);
       if (!rec) {
         rec = createRecord(name);
-        m.players.set(name, rec);
+        m.players.set(key, rec);
       }
-      entry = { id: player.id, rec, team, disc: null, gap: Infinity, touching: false, wasTouching: false, seen: -1, kickFrame: -1 };
+      let presence = m.presence.get(name);
+      if (!presence) {
+        presence = { frames: 0, last: -1 };
+        m.presence.set(name, presence);
+      }
+      entry = { id: player.id, rec, presence, team, disc: null, gap: Infinity, touching: false, wasTouching: false, seen: -1, kickFrame: -1 };
       m.byId.set(player.id, entry);
     }
     return entry;
@@ -287,9 +296,8 @@ export function createStatsCollector({ trace = null } = {}) {
     const col = clamp(Math.floor(((attackX(m, entry.team, x) + 1) / 2) * HEAT_COLS), 0, HEAT_COLS - 1);
     const row = clamp(Math.floor(((attackY(m, entry.team, y) + 1) / 2) * HEAT_ROWS), 0, HEAT_ROWS - 1);
     const cell = row * HEAT_COLS + col;
-    if (entry.rec.heat[cell] < 65535) entry.rec.heat[cell]++;
-    const teamHeat = m.teams[entry.team].heat;
-    if (teamHeat[cell] < 65535) teamHeat[cell]++;
+    entry.rec.heat[cell]++;
+    m.teams[entry.team].heat[cell]++;
   }
 
   // The defending player nearest his own goal: the keeper of the moment.
@@ -320,6 +328,7 @@ export function createStatsCollector({ trace = null } = {}) {
   function makeShot(m, entry, frame, x, y, speed, goal, onTarget, along, arrival) {
     const opponents = opponentsOf(entry.team);
     const xG = expectedGoal({ x, y, speed, goal, opponents, ballRadius: m.ball.radius });
+    const half = Math.hypot(goal.x1 - goal.x0, goal.y1 - goal.y0) / 2;
     let xGOT = 0;
     if (onTarget) {
       // The defender nearest the point where the ball crosses the goal line.
@@ -330,7 +339,6 @@ export function createStatsCollector({ trace = null } = {}) {
         const reach = Math.hypot(o.x - px, o.y - py) - o.radius - m.ball.radius - PLAYER_TOP_SPEED * (Number.isFinite(arrival) ? arrival : 0);
         if (gap == null || reach < gap) gap = reach;
       }
-      const half = Math.hypot(goal.x1 - goal.x0, goal.y1 - goal.y0) / 2;
       xGOT = expectedGoalOnTarget({ keeperGap: gap, placement: half ? Math.abs(along) / half : 0 });
     }
     return {
@@ -342,6 +350,7 @@ export function createStatsCollector({ trace = null } = {}) {
       xG,
       xGOT,
       onTarget,
+      nearPost: Math.abs(along) <= half + m.ball.radius, // wide, but by less than a ball
       arrival: frame + (Number.isFinite(arrival) ? Math.ceil(arrival) : 0),
       outcome: null,
       passer: null,
@@ -407,7 +416,7 @@ export function createStatsCollector({ trace = null } = {}) {
       shot.xGOT = 0;
     }
     const passer = possession?.passFrom;
-    if (passer && shot.frame - possession.passFrame <= KEY_PASS_FRAMES) {
+    if (passer && shot.frame - possession.passFrame <= CHANCE_FRAMES) {
       shot.passer = passer;
       bump(m, passer, "keyPasses");
       bump(m, passer, "xA", shot.xG);
@@ -481,7 +490,8 @@ export function createStatsCollector({ trace = null } = {}) {
     const holder = pos.entry;
     if (!holder) return;
     const release = pos.release.valid ? pos.release : null;
-    const shot = release?.shot ?? null;
+    // A shot is a kick (a push headed to goal is only a shot when it scores: see scoreGoal).
+    const shot = release?.kicked ? release.shot : null;
     const sameTeam = !!next && next.team === holder.team;
     const sinceRelease = release ? frame - release.frame : 0;
     const travel = release ? Math.hypot(ballX - release.x, ballY - release.y) : 0;
@@ -493,18 +503,28 @@ export function createStatsCollector({ trace = null } = {}) {
         return;
       }
       if (!sameTeam) {
-        const keeper = keeperOf(m, next.team) === next;
-        if (keeper && shot.onTarget) {
+        if (keeperOf(m, next.team) === next) {
+          if (!shot.onTarget) {
+            // Going wide anyway: the keeper only collects it.
+            recordShot(m, shot, "off", pos);
+            recovery(m, next);
+            return;
+          }
           bump(m, next, "saves");
           bump(m, next, "xGOTSaved", shot.xGOT);
           recordShot(m, shot, "saved", pos);
-        } else {
+          shot.defender = next;
+          pos.fromShot = shot; // read by startPossession
+          return;
+        }
+        if (shot.onTarget || shot.nearPost) {
           bump(m, next, "blocks");
           recordShot(m, shot, "blocked", pos);
+          shot.defender = next;
+          pos.fromShot = shot;
+          return;
         }
-        shot.defender = next;
-        pos.fromShot = shot; // read by startPossession
-        return;
+        // Cut out far from the goal mouth: a ball played forward and intercepted, below.
       }
       // A teammate got it on its way: a cross or a pass, below.
     }
@@ -580,10 +600,16 @@ export function createStatsCollector({ trace = null } = {}) {
       endPossession(m, entry, frame, ballX, ballY);
       startPossession(m, entry, frame, ballX, ballY);
     } else {
+      // His own shot coming back to him (wide, off the post...): it is over.
+      const release = pos.release;
+      if (release.valid && release.kicked && release.shot && frame > release.shot.arrival) {
+        recordShot(m, release.shot, release.shot.onTarget ? "post" : "off", pos);
+        pos.passFrom = null; // the pass that set it up counted already
+      }
       pos.lastContact = frame;
       pos.lastBallX = ballX;
       pos.lastBallY = ballY;
-      pos.release.valid = false;
+      release.valid = false;
       pos.needRelease = true;
     }
     if (kicked) pos.lastKick = frame;
@@ -606,7 +632,9 @@ export function createStatsCollector({ trace = null } = {}) {
         recordShot(m, shot, "goal", pos);
       }
       bump(m, holder, "goals");
-      if (pos.passFrom && frame - pos.passFrame <= ASSIST_FRAMES) bump(m, pos.passFrom, "assists");
+      // The pass that set up the shot (recordShot found it, with the key pass) is the assist.
+      if (shot?.passer) bump(m, shot.passer, "assists");
+      else if (!shot && pos.passFrom && frame - pos.passFrame <= CHANCE_FRAMES) bump(m, pos.passFrom, "assists");
     } else if (holder) {
       const saved = pos.fromShot;
       if (saved && saved.defender === holder && frame - pos.start <= GOAL_AFTER_SAVE_FRAMES && saved.team === team) {
@@ -711,6 +739,10 @@ export function createStatsCollector({ trace = null } = {}) {
         entry.seen = frameNo;
         entry.rec.frames++;
         entry.rec.teamFrames[team]++;
+        if (entry.presence.last !== frameNo) {
+          entry.presence.last = frameNo;
+          entry.presence.frames++;
+        }
         if (team === 1) redOn = true;
         else blueOn = true;
         const dx = disc.pos.x - bx, dy = disc.pos.y - by;
@@ -830,9 +862,10 @@ export function createStatsCollector({ trace = null } = {}) {
 
     // Statistics of match `id`, or of every match together when id is null:
     // { matchIds, field, score: { red, blue }, frames, teams: [null, red, blue], players, shots }.
-    // Players: [{ name, team, rating, minutes, ...counters, passAccuracy, conversion, duelShare,
-    // heat }], best first. Shots: [{ player, team, matchId, frame, x, y, xG, xGOT, onTarget,
-    // outcome, bigChance, assistedBy }] (x, y: normalized, attacking to the right).
+    // Players: [{ key, name, team, rating, minutes, ...counters, passAccuracy, conversion,
+    // duelShare, heat }], best first (key: playerKey(team, name)). Shots: [{ player, playerKey,
+    // team, matchId, frame, x, y, xG, xGOT, onTarget, outcome, bigChance, assistedBy }] (x, y:
+    // normalized, attacking to the right).
     summarize(id = null) {
       const list = id == null ? [...matches.values()] : (matches.has(id) ? [matches.get(id)] : []);
       return summarizeMatches(list);
@@ -850,12 +883,27 @@ function matchResult(m) {
     const diff = team === 1 ? m.red - m.blue : m.blue - m.red;
     return Math.sign(diff);
   };
-  const players = [...m.players.values()].map((rec) => {
+  // One row per person: the records of the same name in the same team (who left and joined
+  // again...). The same name in both teams is two people.
+  const people = new Map(); // "<team>:<name>" -> { rec, team }
+  for (const rec of m.players.values()) {
     const team = rec.teamFrames[1] >= rec.teamFrames[2] ? 1 : 2;
-    return { rec, team, rating: playerRating(rec, result(team)) };
+    const key = playerKey(team, rec.name);
+    let person = people.get(key);
+    if (!person) {
+      person = { key, team, rec: createRecord(rec.name) };
+      people.set(key, person);
+    }
+    addRecord(person.rec, rec);
+  }
+  const players = [...people.values()].map(({ key, team, rec }) => {
+    // Two at once with the same name were on the field at the same time, not one after the other.
+    rec.frames = Math.min(rec.frames, m.presence.get(rec.name)?.frames ?? rec.frames);
+    return { key, rec, team, rating: playerRating(rec, result(team)) };
   });
   const shots = m.shots.map((shot) => ({
     player: shot.entry.rec.name,
+    playerKey: playerKey(shot.team, shot.entry.rec.name),
     team: shot.team,
     matchId: m.id,
     frame: shot.frame,
@@ -876,12 +924,22 @@ function addCounters(target, source) {
 }
 
 function addHeat(target, source) {
-  for (let i = 0; i < target.length; i++) target[i] = Math.min(65535, target[i] + source[i]);
+  for (let i = 0; i < target.length; i++) target[i] += source[i];
 }
+
+function addRecord(target, source) {
+  addCounters(target, source);
+  addHeat(target.heat, source.heat);
+  target.teamFrames[1] += source.teamFrames[1];
+  target.teamFrames[2] += source.teamFrames[2];
+}
+
+// Who a row of the players table is: a name in a team.
+export const playerKey = (team, name) => `${team}:${name}`;
 
 function summarizeMatches(list) {
   const teams = [null, createRecord("red"), createRecord("blue")];
-  const players = new Map(); // name -> { rec, teamFrames, ratingSum, ratingFrames }
+  const players = new Map(); // "<team>:<name>" -> { team, rec, ratingSum, ratingFrames }
   const shots = [];
   let red = 0, blue = 0, frames = 0;
   let field = null, fieldFrames = -1;
@@ -900,16 +958,13 @@ function summarizeMatches(list) {
     }
     const result = matchResult(m);
     shots.push(...result.shots);
-    for (const { rec, rating } of result.players) {
-      let total = players.get(rec.name);
+    for (const { key, team, rec, rating } of result.players) {
+      let total = players.get(key);
       if (!total) {
-        total = { rec: createRecord(rec.name), ratingSum: 0, ratingFrames: 0 };
-        players.set(rec.name, total);
+        total = { team, rec: createRecord(rec.name), ratingSum: 0, ratingFrames: 0 };
+        players.set(key, total);
       }
-      addCounters(total.rec, rec);
-      addHeat(total.rec.heat, rec.heat);
-      total.rec.teamFrames[1] += rec.teamFrames[1];
-      total.rec.teamFrames[2] += rec.teamFrames[2];
+      addRecord(total.rec, rec);
       if (rating != null) {
         total.ratingSum += rating * rec.frames;
         total.ratingFrames += rec.frames;
@@ -925,11 +980,11 @@ function summarizeMatches(list) {
   });
   const playerList = [...players.values()]
     .filter(({ rec }) => rec.frames > 0)
-    .map(({ rec, ratingSum, ratingFrames }) => {
-      const team = rec.teamFrames[1] >= rec.teamFrames[2] ? 1 : 2;
+    .map(({ team, rec, ratingSum, ratingFrames }) => {
       const teamPossessionFrames = teams[team].possessionFrames;
       return {
         ...withRates(rec),
+        key: playerKey(team, rec.name),
         team,
         rating: ratingFrames ? Math.round((ratingSum / ratingFrames) * 10) / 10 : null,
         possession: teamPossessionFrames ? rec.possessionFrames / teamPossessionFrames : null,
