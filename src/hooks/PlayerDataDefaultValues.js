@@ -56,8 +56,13 @@ export default {
       showInputLag: true,
       showNetGraph: true,
       targetFPS: 80,
+      // "windowed" or "fullscreen" (older "borderless"/"exclusive" are fullscreen, see utils/resolutions.js).
       displayMode: 'windowed',
+      // Renderer resolution: the game is drawn at this size ("1280x720") and stretched to the game
+      // area; "native" draws it at the area's own size.
       resolution: 'native',
+      // Size of the desktop window in windowed mode; "native" = maximized.
+      windowResolution: 'native',
       zoomCoeff: 1.0,
       immediateRender: false,
       extrapolationCache: true,
@@ -99,6 +104,8 @@ export default {
     // custom (the last uploaded picture) and scale. See features/game/fieldAssets.js.
     field: {
       grass: { image: "default", custom: null, scale: 2 },
+      // Around the grass field: "default" draws nothing there (the stadium's own color).
+      grassOutside: { image: "default", custom: null, scale: 2 },
       hockey: { image: "default", custom: null, scale: 2 },
       hockeyOutside: { image: "default", custom: null, scale: 2 },
     },

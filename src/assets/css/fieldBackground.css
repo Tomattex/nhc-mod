@@ -1,11 +1,8 @@
-/* Settings > Video > Field background (components/settingsTabs/VideoComponents/FieldBackgroundSelector.jsx) */
+/* Settings > Game view > Field background (components/settingsTabs/VideoComponents/FieldBackgroundSelector.jsx) */
 .field-bg {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    margin-top: 6px;
-    padding-top: 10px;
-    border-top: 1px solid var(--bg-hover)
+    gap: 6px
 }
 
 .field-bg-title {

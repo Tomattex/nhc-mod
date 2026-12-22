@@ -199,14 +199,14 @@ export default function(API, params){
 
   this.defineVariable({
     name: "displayMode",
-    description: "Display mode (windowed, borderless, exclusive)",
+    description: "Display mode (windowed, fullscreen)",
     type: VariableType.String,
     value: 'windowed'
   });
 
   this.defineVariable({
     name: "resolution",
-    description: "Game target resolution",
+    description: "Size the game is drawn at, stretched to the game area (WIDTHxHEIGHT or native)",
     type: VariableType.String,
     value: 'native'
   });
@@ -511,7 +511,7 @@ export default function(API, params){
     ]
   };
 
-  var scriptElem = null, rendererObj = null, stage = null, stage2 = null, stage3 = null, playerContainer = null, nameContainer = null, haloContainer = null, texture1 = null, texture2 = null, texture3 = null, texture4 = null, customDiscInfo = [], customJointInfo = [], customSegmentInfo = [], customHaloInfo = null, textInfo = {time: 0,queue: []}, locationIndicatorInfo = {}, chatIndicatorInfo = {}, pauseRect = null, fpsText = null, fpsFrameCount = 0, fpsLastSecond = 0, fpsDisplay = 0, inputLagText = null, lastProcessedInputTime = 0, inputLagRollingSum = 0, inputLagRollingCount = 0, netGraphGfx = null, netPingText = null, netLossText = null, netHistory = [], netMedianPing = 0, netMaxPingValue = 0, lastRenderTime = null, spf = null, scale = thisRenderer.zoomCoeff, origin = {x: 0, y: 0}, gamePaused = false, framesInFlight = 0, rendererLifecycleToken = 0, renderBlockedByGPU = false, forceImmediateRender = false;
+  var scriptElem = null, rendererObj = null, stage = null, stage2 = null, stage3 = null, playerContainer = null, nameContainer = null, haloContainer = null, texture1 = null, texture2 = null, texture3 = null, texture4 = null, texture5 = null, customDiscInfo = [], customJointInfo = [], customSegmentInfo = [], customHaloInfo = null, textInfo = {time: 0,queue: []}, locationIndicatorInfo = {}, chatIndicatorInfo = {}, pauseRect = null, fpsText = null, fpsFrameCount = 0, fpsLastSecond = 0, fpsDisplay = 0, inputLagText = null, lastProcessedInputTime = 0, inputLagRollingSum = 0, inputLagRollingCount = 0, netGraphGfx = null, netPingText = null, netLossText = null, netHistory = [], netMedianPing = 0, netMaxPingValue = 0, lastRenderTime = null, spf = null, scale = thisRenderer.zoomCoeff, origin = {x: 0, y: 0}, gamePaused = false, framesInFlight = 0, rendererLifecycleToken = 0, renderBlockedByGPU = false, forceImmediateRender = false;
   var maxFramesInFlight = 2;
 
   function redrawJoint({ gr, dx, dy, color }){
@@ -880,7 +880,7 @@ export default function(API, params){
 
   // Field background pictures (see setFieldAssets): the scale each texture is repeated at, keyed like
   // params.images, and the background graphics with the function that draws it for the current stadium.
-  var fieldScales = { grass: 2, concrete: 2, concrete2: 2, ...params.fieldScales }, backgroundGr = null, redrawBackground = null;
+  var fieldScales = { grass: 2, grassOutside: 2, concrete: 2, concrete2: 2, ...params.fieldScales }, backgroundGr = null, redrawBackground = null;
 
   function regenerateNecessaryObjects({FillGradient, Matrix, Container, Graphics, Text, Sprite}, {players, gameState}){
     if (!gameState)
@@ -931,29 +931,49 @@ export default function(API, params){
       const { bgType, bgWidth, bgHeight, bgColor, bgCornerRadius, bgKickOffRadius, bgGoalLine } = stadium, gr = new Graphics();
       rendererObj.background.color = bgColor;
       if (bgType==1){
-        gr.x = -bgWidth;
-        gr.y = -bgHeight;
-        gr.roundRect(0, 0, 2*bgWidth, 2*bgHeight, bgCornerRadius);
-        gr.fill({
+        // Around the field: the stadium's color (rendererObj.background), unless the player picked a
+        // picture for it (Settings > Game view > Around the grass field). Then, as in hockey
+        // stadiums, a big rect is drawn with it and the field goes on top, as its child.
+        let fieldGr = gr;
+        if (texture5){
+          gr.x = -10000;
+          gr.y = -10000;
+          gr.rect(0, 0, 20000, 20000);
+          gr.fill({
+            texture: texture5,
+            matrix: new Matrix().scale(fieldScales.grassOutside, fieldScales.grassOutside),
+            textureSpace: 'global'
+          });
+          fieldGr = new Graphics();
+          fieldGr.x = 10000-bgWidth;
+          fieldGr.y = 10000-bgHeight;
+          gr.addChild(fieldGr);
+        }
+        else{
+          gr.x = -bgWidth;
+          gr.y = -bgHeight;
+        }
+        fieldGr.roundRect(0, 0, 2*bgWidth, 2*bgHeight, bgCornerRadius);
+        fieldGr.fill({
           texture: texture1,
           matrix: new Matrix().scale(fieldScales.grass, fieldScales.grass),
           textureSpace: 'global'
         });
-        gr.stroke({
+        fieldGr.stroke({
           color: 0xc7e6bd,
           width: thisRenderer.generalLineWidth,
           alignment: 0.5,
         });
-        gr.moveTo(bgWidth, 0);
-        gr.lineTo(bgWidth, 2*bgHeight);
-        gr.stroke({
+        fieldGr.moveTo(bgWidth, 0);
+        fieldGr.lineTo(bgWidth, 2*bgHeight);
+        fieldGr.stroke({
           color: 0xc7e6bd,
           width: thisRenderer.generalLineWidth,
           alignment: 0.5,
         });
-        gr.beginPath();
-        gr.arc(bgWidth, bgHeight, bgKickOffRadius, 0, 2*Math.PI);
-        gr.stroke({
+        fieldGr.beginPath();
+        fieldGr.arc(bgWidth, bgHeight, bgKickOffRadius, 0, 2*Math.PI);
+        fieldGr.stroke({
           color: 0xc7e6bd,
           width: thisRenderer.generalLineWidth,
           alignment: 0.5,
@@ -1779,13 +1799,13 @@ export default function(API, params){
     var logicalWidth = parentWidth;
     var logicalHeight = parentHeight;
 
-    // A target resolution is drawn and then stretched to fill the screen. On desktop that is the
-    // borderless display mode; without an NW.js window (Android) it is the only way to use one.
+    // A target resolution (Settings > Display > Renderer resolution) is drawn and then stretched
+    // to fill the game area, in a window or fullscreen alike. Only the game is: menus and chat
+    // keep the window's size.
     const isDesktopWindow = typeof window.nw !== 'undefined';
-    const isStretched = isDesktopWindow ? thisRenderer.displayMode === 'borderless' : true;
     const targetRes = thisRenderer.resolution;
 
-    if (isStretched && targetRes && targetRes !== 'native' && targetRes !== 'custom') {
+    if (targetRes && targetRes !== 'native' && targetRes !== 'custom') {
       const parts = targetRes.split('x');
       const w = Number(parts[0]), h = Number(parts[1]);
       if (!isNaN(w) && !isNaN(h) && w > 0 && h > 0) {
@@ -1995,9 +2015,10 @@ export default function(API, params){
     params.onPingChange?.(raw, median, max);
   }
 
-  // Changes the field background pictures while the renderer runs (Settings > Video).
-  // images: { grass, concrete, concrete2 } (image or canvas elements, any subset), scales: the same
-  // keys -> how much each texture is enlarged. Only the background graphics are redrawn, once.
+  // Changes the field background pictures while the renderer runs (Settings > Game view).
+  // images: { grass, grassOutside, concrete, concrete2 } (image or canvas elements, any subset;
+  // grassOutside: null takes its picture away), scales: the same keys -> how much each texture is
+  // enlarged. Only the background graphics are redrawn, once.
   this.setFieldAssets = function({ images, scales } = {}){
     if (scales) fieldScales = { ...fieldScales, ...scales };
     if (images) params.images = { ...params.images, ...images };
@@ -2005,13 +2026,15 @@ export default function(API, params){
     const replaced = [];
     // skipCache: a texture of its own, so destroying it never breaks another one made from the same element.
     const swap = (key, texture) => {
-      if (!images?.[key]) return texture;
-      replaced.push(texture);
-      return PIXI.Texture.from(images[key], true);
+      if (!images || !(key in images)) return texture;
+      if (!images[key] && key != "grassOutside") return texture;
+      if (texture) replaced.push(texture);
+      return images[key] ? PIXI.Texture.from(images[key], true) : null;
     };
     texture1 = swap("grass", texture1);
     texture2 = swap("concrete", texture2);
     texture3 = swap("concrete2", texture3);
+    texture5 = swap("grassOutside", texture5);
     const previous = backgroundGr;
     if (previous && !previous.destroyed && stage2 && previous.parent === stage2 && redrawBackground){
       redrawBackground(stage2.getChildIndex(previous));
@@ -2077,6 +2100,7 @@ export default function(API, params){
       texture2 = PIXI.Texture.from(params.images?.concrete);
       texture3 = PIXI.Texture.from(params.images?.concrete2);
       texture4 = PIXI.Texture.from(params.images?.typing);
+      texture5 = params.images?.grassOutside ? PIXI.Texture.from(params.images.grassOutside) : null;
       thisRenderer.followPlayerId = thisRenderer.room?.currentPlayerId;
 
       createRenderer();
@@ -2108,10 +2132,12 @@ export default function(API, params){
     texture2?.destroy(true);
     texture3?.destroy(true);
     texture4?.destroy(true);
+    texture5?.destroy(true);
     texture1 = null;
     texture2 = null;
     texture3 = null;
     texture4 = null;
+    texture5 = null;
     customDiscInfo = null;
     customJointInfo = null;
     customSegmentInfo = null;

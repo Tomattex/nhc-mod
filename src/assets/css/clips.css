@@ -1,17 +1,5 @@
 /* Clips (src/features/clips): the Clips settings tab, the saved clips list and its dialog. */
 
-/* The settings have one more tab: slimmer tabs keep them on one line, and long translations
-   wrap instead of overflowing the dialog. */
-.settings-view .tabs {
-    flex-wrap: wrap;
-    row-gap: 2px
-}
-
-.settings-view .tabs button {
-    padding-left: 10px;
-    padding-right: 10px
-}
-
 .clips-tab .clips-note {
     font-size: 12px;
     color: var(--text-secondary)

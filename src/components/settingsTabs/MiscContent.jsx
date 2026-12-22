@@ -4,12 +4,13 @@ import AuthSetter from "./MiscComponents/AuthSetter";
 import AvatarSelector from "./MiscComponents/AvatarSelector";
 import KitsLauncher from "../../features/kits/KitsLauncher.jsx";
 import { languageLoaders } from "../../utils/languageLoaders";
-import { setLanguage } from "../../i18n/index.js";
 import { resolveAvatarUrl, saveAvatar } from "../../features/avatar/avatarStore.js";
 import { emit } from "../../features/plugins/clientPlugins.js";
 import { usePlayerData } from "../../hooks/usePlayerData.jsx";
+import { setLanguage, t, useT } from "../../i18n/index.js";
 
 export default function MiscContent({ player, setPlayerField, roomRef }) {
+  useT();
   const { profiles } = usePlayerData();
   const selectedFlag = (flag) => {
     setPlayerField("geo", { ...player.geo, flag});
@@ -48,19 +49,16 @@ export default function MiscContent({ player, setPlayerField, roomRef }) {
     emit("avatarChanged", { avatar: ref });
   };
 
+  // Settings > Account: who you are in rooms (profile, auth, flag, avatar), the menus' language and kits.
   return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "space-evenly",
-        flexDirection: "column",
-        gap: "10px",
-      }}
-    >
+    <div className="section selected account-settings">
+      <div className="settings-group-title">{t("Profile and auth")}</div>
+      <AuthSetter inRoom={!!roomRef} />
+      <div className="settings-group-title">{t("Country and language")}</div>
       {/* They only read the setting when they appear: shown again for another profile. */}
       <FlagSelector key={`flag-${profiles.currentId}`} onSelect={selectedFlag} />
       <LanguageSelector key={`language-${profiles.currentId}`} onSelect={selectedLang} />
-      <AuthSetter inRoom={!!roomRef} />
+      <div className="settings-group-title">{t("Avatar and kits")}</div>
       <AvatarSelector onSelect={selectedAvatar} selected={player.renderer.playerAvatarTexturePath||null}/>
       <KitsLauncher room={roomRef} />
     </div>

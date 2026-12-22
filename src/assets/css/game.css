@@ -3272,10 +3272,10 @@ th {
 }
 
 .settings-view {
-    width: 520px;
+    width: 900px;
     max-width: calc(100vw - 20px);
     height: 100%;
-    max-height: 500px;
+    max-height: min(640px, calc(100vh - 20px));
     position: relative;
     display: flex
 }

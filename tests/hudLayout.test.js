@@ -187,9 +187,10 @@ test('reset all restores the classic layout but keeps what is shown', () => {
 });
 
 test('the renderer view is the stretched resolution, or the game area', () => {
-  assert.deepEqual(hudViewSize({ resolution: 'native' }, 1920, 1080, true), { width: 1920, height: 1080 });
-  assert.deepEqual(hudViewSize({ resolution: '1280x720', displayMode: 'windowed' }, 1920, 1080, true), { width: 1920, height: 1080 });
-  assert.deepEqual(hudViewSize({ resolution: '1280x720', displayMode: 'borderless' }, 1920, 1080, true), { width: 1280, height: 720 });
-  assert.deepEqual(hudViewSize({ resolution: '800x600' }, 1000, 500, false), { width: 800, height: 600 });
-  assert.deepEqual(hudViewSize({ resolution: 'bad' }, 1000, 500, false), { width: 1000, height: 500 });
+  assert.deepEqual(hudViewSize({ resolution: 'native' }, 1920, 1080), { width: 1920, height: 1080 });
+  // The renderer resolution is stretched in a window and in fullscreen alike.
+  assert.deepEqual(hudViewSize({ resolution: '1280x720', displayMode: 'windowed' }, 1920, 1080), { width: 1280, height: 720 });
+  assert.deepEqual(hudViewSize({ resolution: '1280x720', displayMode: 'fullscreen' }, 1920, 1080), { width: 1280, height: 720 });
+  assert.deepEqual(hudViewSize({ resolution: '800x600' }, 1000, 500), { width: 800, height: 600 });
+  assert.deepEqual(hudViewSize({ resolution: 'bad' }, 1000, 500), { width: 1000, height: 500 });
 });

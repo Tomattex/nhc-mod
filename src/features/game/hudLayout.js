@@ -219,13 +219,12 @@ export function snapHudBox(box, width, height, others = [], threshold = 6) {
   return { left: x.position, top: y.position, guideX: x.guide, guideY: y.guide };
 }
 
-// The size the renderer lays its texts out in on a width x height game area: the chosen
-// resolution when it is stretched to the screen (as the renderer's resizeCanvas does), or the
-// area itself.
-export function hudViewSize(rendererSettings, width, height, isDesktopWindow) {
-  const stretched = isDesktopWindow ? rendererSettings?.displayMode === "borderless" : true;
+// The size the renderer lays its texts out in on a width x height game area: the chosen renderer
+// resolution, which is stretched to the area (as the renderer's resizeCanvas does), or the area
+// itself.
+export function hudViewSize(rendererSettings, width, height) {
   const resolution = rendererSettings?.resolution;
-  if (stretched && typeof resolution === "string" && resolution !== "native" && resolution !== "custom") {
+  if (typeof resolution === "string" && resolution !== "native" && resolution !== "custom") {
     const [w, h] = resolution.split("x").map(Number);
     if (w > 0 && h > 0) return { width: w, height: h };
   }

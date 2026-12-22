@@ -1,0 +1,188 @@
+/* Settings (src/components/SettingsPopup.jsx): the sections in a sidebar on the left, the options of
+   the chosen one on the right. On narrow screens the sidebar becomes a row of tabs over them. */
+
+.settings-view .settings-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    gap: 12px
+}
+
+.settings-view .settings-nav {
+    flex: 0 0 170px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    padding-right: 4px
+}
+
+.settings-view .settings-nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px
+}
+
+.settings-view .settings-nav-title {
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    opacity: .55;
+    padding: 0 4px 2px
+}
+
+.dialog.settings-view .settings-nav button {
+    text-align: left;
+    padding: 7px 10px;
+    font-size: 14px;
+    font-weight: 600;
+    background-color: transparent;
+    border-radius: 4px;
+    line-height: 1.2
+}
+
+.dialog.settings-view .settings-nav button:hover {
+    background-color: var(--bg-hover)
+}
+
+.dialog.settings-view .settings-nav button.active {
+    background-color: var(--btn-primary);
+    box-shadow: inset 3px 0 0 var(--border-accent)
+}
+
+.settings-view .settings-body>.tabcontents {
+    border-left: 1px solid var(--bg-hover);
+    padding: 0 6px 0 12px
+}
+
+.settings-view .settings-section-header {
+    margin-bottom: 10px
+}
+
+.settings-view .settings-section-header h2 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0 0 2px
+}
+
+.settings-view .settings-section-header p {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin: 0
+}
+
+/* Group titles inside a section, as in the theme editor */
+.settings-view .settings-group-title,
+.settings-view .section .settings-group-title {
+    margin-top: 10px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid var(--bg-hover);
+    font-weight: bold;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    opacity: .7
+}
+
+.settings-view .section>.settings-group-title:first-child {
+    margin-top: 0
+}
+
+.settings-view .settings-hint {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.4
+}
+
+/* The result of a window or resolution change, over the settings */
+.settings-view .settings-notice {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 13px;
+    background-color: rgba(58, 153, 51, .9);
+    border: 1px solid #3a9933;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .4)
+}
+
+.settings-view .settings-notice.error {
+    background-color: rgba(193, 53, 53, .9);
+    border-color: #c13535
+}
+
+.settings-view .settings-notice .close {
+    cursor: pointer;
+    opacity: .75
+}
+
+/* A resolution select with a typed size ("Custom...") */
+.settings-view .resolution-option select {
+    max-width: 250px
+}
+
+.settings-view .resolution-custom {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    margin: -2px 0 6px
+}
+
+.dialog.settings-view .resolution-custom input {
+    width: 90px;
+    height: 24px
+}
+
+.dialog.settings-view .resolution-custom button {
+    padding: 4px 10px;
+    font-size: 13px
+}
+
+.settings-view .resolution-custom .error {
+    color: var(--team-red-text);
+    font-size: 12px
+}
+
+@media (max-width: 600px) {
+    .settings-view .settings-body {
+        flex-direction: column;
+        gap: 6px
+    }
+
+    .settings-view .settings-nav {
+        flex: 0 0 auto;
+        flex-direction: row;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 0 0 4px
+    }
+
+    .settings-view .settings-nav-group {
+        flex-direction: row
+    }
+
+    .settings-view .settings-nav-title {
+        display: none
+    }
+
+    .dialog.settings-view .settings-nav button {
+        white-space: nowrap
+    }
+
+    .settings-view .settings-body>.tabcontents {
+        border-left: none;
+        padding: 0 4px
+    }
+
+    .settings-view .settings-section-header p {
+        display: none
+    }
+}

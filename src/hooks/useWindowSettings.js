@@ -1,210 +1,75 @@
-import { useEffect, useState, useRef } from "react";
-import { setActualDisplayResolution, restoreActualDisplayResolution, restoreActualDisplayResolutionSync } from "../utils/screenResolution";
+import { useEffect, useRef } from "react";
 import { usePlayerData } from "./usePlayerData";
 import { t } from "../i18n/index.js";
+import { NATIVE, normalizeDisplayMode, parseResolution } from "../utils/resolutions.js";
 
+// Time NW.js needs to leave fullscreen before the window can be resized.
+const LEAVE_FULLSCREEN_MS = 200;
+
+const notify = (success, message) =>
+  window.dispatchEvent(new CustomEvent('resolution-result', { detail: { success, message } }));
+
+// The desktop window follows Settings > Display: fullscreen, or a window of the chosen size
+// (maximized when none is chosen). The game's own resolution (renderer.resolution) is applied by
+// the renderer, which stretches it to the game area.
 export function useWindowSettings() {
-  const [nativeResolution, setNativeResolution] = useState(null);
   const { player } = usePlayerData();
-  const lastSettingsRef = useRef({ resolution: null, fullscreen: null });
-  const displayStateRef = useRef('game');
-  const isChangingRef = useRef(false);
-  const debounceTimerRef = useRef(null);
+  const displayMode = normalizeDisplayMode(player?.renderer?.displayMode);
+  const windowResolution = player?.renderer?.windowResolution ?? NATIVE;
+  const appliedRef = useRef(null);
 
   useEffect(() => {
-    // Store native resolution in localStorage to avoid losing it after a crash in low resolution
-    if (typeof window.nw !== "undefined") {
-      window.nw.Screen.Init();
-      const primary = window.nw.Screen.screens[0];
-      const cachedNative = localStorage.getItem("hc_native_resolution");
-      
-      if (cachedNative) {
-         const [w, h] = cachedNative.split("x").map(Number);
-         setNativeResolution({ width: w, height: h });
-      } else if (primary && primary.bounds) {
-         setNativeResolution({ width: primary.bounds.width, height: primary.bounds.height });
-         localStorage.setItem("hc_native_resolution", `${primary.bounds.width}x${primary.bounds.height}`);
-      }
-    } else {
-        setNativeResolution({
-            width: window.screen.width,
-            height: window.screen.height
-        });
+    if (typeof window.nw === "undefined") return undefined;
+    const key = `${displayMode}|${windowResolution}`;
+    // The first time only sets up the window; afterwards each change says how it went.
+    const first = appliedRef.current === null;
+    if (appliedRef.current === key) return undefined;
+    appliedRef.current = key;
+
+    let win;
+    try {
+      win = window.nw.Window.get();
+    } catch (err) {
+      console.error("[Window] No NW.js window", err);
+      return undefined;
     }
-  }, []);
 
-  useEffect(() => {
-    if (typeof window.nw === "undefined") return;
-
-    const win = window.nw.Window.get();
-    const renderer = player?.renderer;
-    if (!renderer || !nativeResolution) return;
-
-    const currentRes = renderer.resolution;
-    const currentMode = renderer.displayMode; // 'windowed', 'borderless', 'exclusive'
-    const prevMode = lastSettingsRef.current.displayMode;
-    
-    if (lastSettingsRef.current.resolution === currentRes && prevMode === currentMode) {
-      return;
-    }
-    
-    lastSettingsRef.current = { resolution: currentRes, displayMode: currentMode };
-
-    // 1. Fullscreen Handling (Differentiated Logic)
-    if (currentMode === 'borderless') {
-      if (prevMode === 'exclusive') {
-        win.leaveFullscreen(); // Force NW.js out of fullscreen so it can recalculate bounds when OS restores
-        win.restore();
-      } else {
+    if (displayMode === "fullscreen") {
+      try {
         win.enterFullscreen();
+        if (!first) notify(true, t("Fullscreen"));
+      } catch (err) {
+        notify(false, t("Could not change the window: {error}", { error: err?.message ?? err }));
       }
-    } else if (currentMode === 'windowed') {
-      win.leaveFullscreen();
-      win.restore();
+      return undefined;
     }
-    // In 'exclusive', the Fullscreen entry is done after changing the resolution.
 
-    // 2. Resolution Handling
-    if (currentRes && currentRes !== "native" && currentRes !== "custom") {
-      const [width, height] = currentRes.split("x").map(Number);
-      if (!isNaN(width) && !isNaN(height)) {
-        if (currentMode === 'windowed') {
-          console.log(`[Resolution] Windowed mode: resizing to ${width}x${height}`);
-          win.restore();
-          win.resizeTo(width, height);
+    const applySize = () => {
+      if (appliedRef.current !== key) return; // changed again meanwhile
+      try {
+        const size = parseResolution(windowResolution);
+        win.restore();
+        if (size) {
+          win.resizeTo(size.width, size.height);
           win.setPosition("center");
-          isChangingRef.current = true;
-          displayStateRef.current = 'desktop';
-          window.dispatchEvent(new CustomEvent('resolution-result', { detail: { success: true, message: t("Window resized to {size}", { size: `${width}x${height}` }) } }));
-          restoreActualDisplayResolution().finally(()=> { setTimeout(() => { isChangingRef.current = false; }, 500); }).catch(()=>null);
-        } else if (currentMode === 'exclusive') {
-          console.log(`[Resolution] Exclusive mode: changing display to ${width}x${height}`);
-          isChangingRef.current = true;
-          displayStateRef.current = 'game';
-          win.restore(); // Reset state before change
-          
-          setActualDisplayResolution(width, height)
-            .then(() => {
-              // Delay for OS/NW.js synchronization
-              setTimeout(() => {
-                win.resizeTo(width, height);
-                win.enterFullscreen();
-                window.dispatchEvent(new CustomEvent('resolution-result', { detail: { success: true, message: t("Hardware resolution changed to {size}", { size: `${width}x${height}` }) } }));
-                isChangingRef.current = false;
-              }, 150);
-            })
-            .catch((err) => {
-              console.error(`[Resolution] Display change failed:`, err.message);
-              window.dispatchEvent(new CustomEvent('resolution-result', { detail: { success: false, message: t("Hardware mode failed: {error}", { error: err.message }) } }));
-              isChangingRef.current = false;
-            });
-        } else if (currentMode === 'borderless') {
-          console.log(`[Resolution] Borderless mode: scaling internally to ${width}x${height}`);
-          displayStateRef.current = 'game';
-          isChangingRef.current = true;
-          
-          // Settle hardware switch before entering fullscreen
-          restoreActualDisplayResolution().catch(()=>null).finally(() => {
-            setTimeout(() => {
-              win.enterFullscreen();
-              window.dispatchEvent(new CustomEvent('resolution-result', { detail: { success: true, message: t("Borderless scaling set to {size}", { size: `${width}x${height}` }) } }));
-              isChangingRef.current = false;
-            }, 250); // Settle delay
-          });
+          if (!first) notify(true, t("Window resized to {size}", { size: `${size.width}x${size.height}` }));
+        } else {
+          win.maximize();
+          if (!first) notify(true, t("Window maximized"));
         }
+      } catch (err) {
+        notify(false, t("Could not change the window: {error}", { error: err?.message ?? err }));
       }
-    } else if (currentRes === "native") {
-        console.log(`[Resolution] Restoring native resolution`);
-        if (currentMode === 'windowed') {
-            win.restore();
-            win.maximize();
-        } else if (currentMode === 'exclusive' || currentMode === 'borderless') {
-            win.enterFullscreen();
-        }
-        isChangingRef.current = true;
-        displayStateRef.current = 'desktop';
-        window.dispatchEvent(new CustomEvent('resolution-result', { detail: { success: true, message: t("Restored native resolution") } }));
-        restoreActualDisplayResolution().finally(()=> { setTimeout(() => { isChangingRef.current = false; }, 500); }).catch(()=>null);
+    };
+    let wasFullscreen = false;
+    try {
+      wasFullscreen = !!win.isFullscreen;
+      if (wasFullscreen) win.leaveFullscreen();
+    } catch {
+      // not in fullscreen
     }
-    
-    // --- Alt-Tab Handling (Only necessary for EXCLUSIVE MODE)
-    const onRestoreDesktop = () => {
-       if (currentMode === 'exclusive' && currentRes && currentRes !== "native" && currentRes !== "custom") {
-          if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-          
-          debounceTimerRef.current = setTimeout(() => {
-             if (document.hasFocus() && !document.hidden) return; 
-             if (isChangingRef.current || displayStateRef.current === 'desktop') return;
-             isChangingRef.current = true;
-             displayStateRef.current = 'desktop';
-
-             restoreActualDisplayResolution().finally(() => {
-                setTimeout(() => { isChangingRef.current = false; }, 500); 
-             }).catch(()=>null);
-          }, 300);
-       }
-    };
-    
-    const onApplyGameResolution = () => {
-       if (currentMode === 'exclusive' && currentRes && currentRes !== "native" && currentRes !== "custom") {
-          if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-          
-          debounceTimerRef.current = setTimeout(() => {
-             if (!document.hasFocus() || document.hidden) return; 
-             if (isChangingRef.current || displayStateRef.current === 'game') return;
-             const [width, height] = currentRes.split("x").map(Number);
-             if (!isNaN(width) && !isNaN(height)) {
-                isChangingRef.current = true;
-                displayStateRef.current = 'game';
-                setActualDisplayResolution(width, height).finally(() => {
-                   setTimeout(() => { isChangingRef.current = false; }, 500);
-                }).catch(()=>null);
-             }
-          }, 300);
-       }
-    };
-
-    win.on('blur', onRestoreDesktop);
-    win.on('minimize', onRestoreDesktop);
-    win.on('focus', onApplyGameResolution);
-    win.on('restore', onApplyGameResolution);
-
-    window.addEventListener('blur', onRestoreDesktop);
-    window.addEventListener('focus', onApplyGameResolution);
-    const onVisChange = () => {
-      if (document.hidden) onRestoreDesktop(); 
-      else onApplyGameResolution();
-    };
-    document.addEventListener('visibilitychange', onVisChange);
-
-    return () => {
-        win.removeListener('blur', onRestoreDesktop);
-        win.removeListener('minimize', onRestoreDesktop);
-        win.removeListener('focus', onApplyGameResolution);
-        win.removeListener('restore', onApplyGameResolution);
-        window.removeEventListener('blur', onRestoreDesktop);
-        window.removeEventListener('focus', onApplyGameResolution);
-        document.removeEventListener('visibilitychange', onVisChange);
-    }
-
-  }, [player?.renderer, nativeResolution]);
-
-  useEffect(() => {
-    if (typeof window.nw === "undefined" || !nativeResolution) return;
-    const win = window.nw.Window.get();
-
-    const handleClose = () => {
-      lastSettingsRef.current = { resolution: "CLOSED", displayMode: "CLOSED" };
-      win.removeAllListeners('close');
-      restoreActualDisplayResolutionSync();
-      win.close(true);
-    };
-
-    win.on('close', handleClose);
-    return () => {
-      win.removeListener('close', handleClose);
-    };
-  }, [nativeResolution]);
-
-  return { nativeResolution };
+    if (wasFullscreen) setTimeout(applySize, LEAVE_FULLSCREEN_MS);
+    else applySize();
+    return undefined;
+  }, [displayMode, windowResolution]);
 }
