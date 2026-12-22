@@ -1578,8 +1578,16 @@ export default function(API, params){
     discs.forEach((disc, id)=>{
       const { pos } = disc;
       let discInfo = customDiscInfo[id];
-      if (!discInfo)
-        return;
+      // The list is kept up to date by join / leave / team events. If it falls behind, the disc
+      // would stay invisible until everything is rebuilt: make its graphics here instead.
+      if (!discInfo){
+        const owner = disc.playerId == null ? null : thisRenderer.room.getPlayer(disc.playerId);
+        if (disc.playerId != null && !owner)
+          return;
+        discInfo = customDiscInfo[id] = _createDiscGraphics(disc);
+        if (owner)
+          _addLocationIndicatorForPlayer(owner.id, owner.team.color);
+      }
       // customDiscInfo is indexed by disc index, but the game can reorder discs (e.g. a player
       // changing team mid-game gets their disc removed and re-appended). If this slot now holds
       // another player's disc, rebuild its graphics so nothing (like the avatar texture) leaks over.
@@ -1658,6 +1666,7 @@ export default function(API, params){
       const nameVisible = playerNameText.text.length > 0;
       if (playerNameText.visible !== nameVisible) playerNameText.visible = nameVisible;
 
+      _addChatIndicatorForPlayer(player.id); // does nothing when he has one
       const chatIndicator = chatIndicatorInfo[player.id];
       if (chatIndicator.active && showChatIndicators){
         chatIndicator.gr.x = pos.x;
