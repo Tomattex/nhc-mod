@@ -698,4 +698,24 @@ export default {
   "Saves .hbs files in your stadiums. You can also drop them here.": "Guarda archivos .hbs en tus estadios. También podés soltarlos acá.",
   "It is removed from your saved stadiums. Export it first to keep a copy.": "Se quita de tus estadios guardados. Exportalo antes para quedarte con una copia.",
   "Rename stadium": "Renombrar estadio",
+
+  // ---- rooms (2026-12 patch list) ----
+
+  // ---- end rooms ----
+
+  // ---- create-room (2026-12 patch list) ----
+
+  // ---- end create-room ----
+
+  // ---- ingame-discord (2026-12 patch list) ----
+
+  // ---- end ingame-discord ----
+
+  // ---- settings (2026-12 patch list) ----
+
+  // ---- end settings ----
+
+  // ---- replay-stats (2026-12 patch list) ----
+
+  // ---- end replay-stats ----
 };

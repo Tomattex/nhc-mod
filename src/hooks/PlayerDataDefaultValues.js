@@ -117,4 +117,20 @@ export default {
     },
     // The player's GitHub user, to publish new plugins from their fork of the catalog.
     githubUser: "",
+
+    // ---- rooms (2026-12 patch list) ----
+
+    // ---- end rooms ----
+
+    // ---- create-room (2026-12 patch list) ----
+
+    // ---- end create-room ----
+
+    // ---- ingame-discord (2026-12 patch list) ----
+
+    // ---- end ingame-discord ----
+
+    // ---- settings (2026-12 patch list) ----
+
+    // ---- end settings ----
 }

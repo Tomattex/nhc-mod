@@ -698,4 +698,24 @@ export default {
   "Saves .hbs files in your stadiums. You can also drop them here.": ".hbs dosyalarını stadyumlarına kaydeder. Onları buraya da bırakabilirsin.",
   "It is removed from your saved stadiums. Export it first to keep a copy.": "Kayıtlı stadyumlarından kaldırılır. Bir kopyasını saklamak için önce dışa aktar.",
   "Rename stadium": "Stadyumun adını değiştir",
+
+  // ---- rooms (2026-12 patch list) ----
+
+  // ---- end rooms ----
+
+  // ---- create-room (2026-12 patch list) ----
+
+  // ---- end create-room ----
+
+  // ---- ingame-discord (2026-12 patch list) ----
+
+  // ---- end ingame-discord ----
+
+  // ---- settings (2026-12 patch list) ----
+
+  // ---- end settings ----
+
+  // ---- replay-stats (2026-12 patch list) ----
+
+  // ---- end replay-stats ----
 };
