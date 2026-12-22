@@ -19,10 +19,10 @@
   "scripts": {
     "dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && node scripts/run-nw.js development\"",
     "preview": "cross-env vite build && cross-env node scripts/run-nw.js production",
-    "dist:win": "vite build && nwbuild --platform=win --mode=build --flavor=normal --cacheDir=../nw-cache --outDir=../node-haxball-client-out/win --managedManifest=true \"./dist/**/* ./updater/* ./main.js ./package.json\"",
+    "dist:win": "vite build && cross-env npm_config_platform=win32 npm_config_arch=x64 nwbuild --platform=win --arch=x64 --version=0.110.1 --mode=build --flavor=normal --cacheDir=../nw-cache --outDir=../node-haxball-client-out/win --managedManifest=true \"./dist/**/* ./updater/* ./main.js ./package.json\"",
     "dist:linux": "vite build && nwbuild --platform=linux --mode=build --flavor=normal --cacheDir=../nw-cache --outDir=../node-haxball-client-out/linux --managedManifest=true \"./dist/**/* ./updater/* ./main.js ./package.json\"",
     "dist:all": "npm run dist:win && npm run dist:linux",
-    "zip:win": "npm run dist:win && powershell -Command \"Compress-Archive -Path '../node-haxball-client-out/win/*' -DestinationPath '../node-haxball-client-out/node-haxball-client-win.zip' -Force\"",
+    "zip:win": "npm run dist:win && node scripts/zip-win.js",
     "zip:linux": "npm run dist:linux && cd ../node-haxball-client-out/linux && rm -f ../node-haxball-client-linux.zip && zip -r ../node-haxball-client-linux.zip .",
     "lint": "eslint .",
     "bench:compare": "node scripts/bench-compare.js",

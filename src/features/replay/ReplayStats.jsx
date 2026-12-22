@@ -131,7 +131,9 @@ function RatingBadge({ rating, large = false }) {
   return <span className={`${ratingClass(rating)}${large ? " large" : ""}`}>{formatRating(rating)}</span>;
 }
 
+// team 0: a player of the whole replay who played matches in both teams.
 function TeamName({ team }) {
+  if (!team) return <span>{t("Both teams")}</span>;
   return <span className={TEAM_CLASS[team]}>{team === 1 ? t("Red") : t("Blue")}</span>;
 }
 
@@ -159,7 +161,7 @@ function Summary({ stats, onPlayer }) {
         {top.map((p) => (
           <div key={p.key} className="top-player" onClick={() => onPlayer(p.key)}>
             <RatingBadge rating={p.rating} />
-            <span className={`name ${TEAM_CLASS[p.team]}`}>{p.name}</span>
+            <span className={`name ${TEAM_CLASS[p.team] ?? ""}`}>{p.name}</span>
             <span className="line">
               {t("{goals} G · {assists} A · {xg} xG", { goals: p.goals, assists: p.assists, xg: p.xG.toFixed(2) })}
             </span>
@@ -201,7 +203,7 @@ function PlayersTable({ stats, category, setCategory, sort, setSort, onPlayer })
           <tbody>
             {players.map((p) => (
               <tr key={p.key} onClick={() => onPlayer(p.key)} title={t("Show {name}'s statistics", { name: p.name })}>
-                <td className={`player ${TEAM_CLASS[p.team]}`}>{p.name}</td>
+                <td className={`player ${TEAM_CLASS[p.team] ?? ""}`}>{p.name}</td>
                 {current.columns.map((id) => {
                   const column = columns[id];
                   const value = column.value(p);
@@ -240,7 +242,7 @@ function PlayerDetail({ stats, playerKey, onBack, scopeStart }) {
         <button onClick={onBack}><i className="icon-left-dir" />{t("Back")}</button>
         <RatingBadge rating={player.rating} large />
         <div className="who">
-          <span className={`name ${TEAM_CLASS[player.team]}`}>{player.name}</span>
+          <span className={`name ${TEAM_CLASS[player.team] ?? ""}`}>{player.name}</span>
           <span className="meta">
             <TeamName team={player.team} /> · {t("{time} played", { time: formatMinutes(player.minutes) })} · {t("{count} touches", { count: player.touches })}
             {player.possession != null && ` · ${t("{share} of the team's possession", { share: `${Math.round(player.possession * 100)}%` })}`}
@@ -281,8 +283,8 @@ function ViewPicker({ value, onChange, players, allowAll }) {
       {allowAll && <option value="all">{t("All players")}</option>}
       <option value="team:1">{t("Red team")}</option>
       <option value="team:2">{t("Blue team")}</option>
-      {[1, 2].map((team) => (
-        <optgroup key={team} label={team === 1 ? t("Red") : t("Blue")}>
+      {[1, 2, 0].filter((team) => players.some((p) => p.team === team)).map((team) => (
+        <optgroup key={team} label={team === 1 ? t("Red") : team === 2 ? t("Blue") : t("Both teams")}>
           {players.filter((p) => p.team === team).map((p) => (
             <option key={p.key} value={`player:${p.key}`}>{p.name}</option>
           ))}

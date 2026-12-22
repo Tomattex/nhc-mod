@@ -7,7 +7,8 @@
 //
 // Definitions (a "player" is someone in the red or blue team with a disc on the field):
 // - touch: a player's disc reaching the ball (closer than TOUCH_GAP beyond both radii), or a kick.
-//   Holding the ball counts once; the player with the last touch has the ball (possession).
+//   The player with the last touch has the ball (possession). The "touches" counter is not one per
+//   contact but one per possession, however many contacts and kicks it has, plus one per dribble.
 // - release: the moment the ball leaves the player with it (or is kicked). What happens next
 //   decides what that release was:
 // - shot: a kick in the attacking half whose straight path heads to the opponent goal line and is
@@ -29,7 +30,8 @@
 //   CHANCE_FRAMES). Big chance created (BCC): a key pass for a shot of xG >= BIG_CHANCE_XG.
 //   xA: the xG of the shots a player's passes set up. Assist: a key pass whose shot scores.
 // - players: one row per name and team (who left and joined again is still one player; the same
-//   name in both teams is two).
+//   name in both teams is two). In the whole replay there is one row per name, whatever team he
+//   was in (team 0 when he played matches in both).
 // - interception: the first touch of an opponent's pass (within INTERCEPT_FRAMES).
 // - clearance: a kick from the player's own defensive third, sent away from his goal, that does
 //   not reach a teammate (it is a pass when it does).
@@ -211,6 +213,14 @@ export function playerRating(s, result) {
   const value = actions * (seconds > 360 ? Math.sqrt(360 / seconds) : 1);
   const squeezed = value >= 0 ? 3.6 * Math.tanh(value / 3.6) : 4.5 * Math.tanh(value / 4.5);
   return Math.round(clamp(6 + squeezed + 0.35 * result, 1, 10) * 10) / 10;
+}
+
+// In the whole replay a rating from few minutes is pulled towards 6.0: it counts in full only as
+// the time played grows (at RATING_HALF_MINUTES, half of its distance from 6.0 is kept).
+const RATING_HALF_MINUTES = 10;
+function replayRating(average, frames) {
+  const minutes = frames / FPS / 60;
+  return Math.round((6 + (average - 6) * (minutes / (minutes + RATING_HALF_MINUTES))) * 10) / 10;
 }
 
 // Rates and shares derived from the counters of a player or a team.
@@ -456,7 +466,9 @@ export function createStatsCollector({ trace = null } = {}) {
       duel(m, winner, loser);
       // Kept by the attacker: a dribble once he gets past his opponent with it (checkDribble).
       if (winner === c.attacker && !c.aheadAtStart) {
-        m.dribble = { attacker: winner, defender: loser, until: m.end + DRIBBLE_FRAMES };
+        // If his opponent touched it during the duel, winning it back already counted as a play.
+        const counted = m.possession.start > c.start;
+        m.dribble = { attacker: winner, defender: loser, counted, until: m.end + DRIBBLE_FRAMES };
         checkDribble(m, m.end);
       }
     }
@@ -468,6 +480,8 @@ export function createStatsCollector({ trace = null } = {}) {
     if (m.possession.entry !== d.attacker || frame > d.until) m.dribble = null;
     else if (ahead(m, d.attacker, d.defender)) {
       bump(m, d.attacker, "dribbles");
+      // The dribble, on top of what he does with the ball next.
+      if (!d.counted) bump(m, d.attacker, "touches");
       bump(m, d.defender, "dribbledPast");
       m.dribble = null;
     }
@@ -589,14 +603,16 @@ export function createStatsCollector({ trace = null } = {}) {
     m.dribble = null;
   }
 
+  // "touches" counts plays, not contacts: one each time the ball becomes his (receiving, carrying
+  // and passing or shooting it are that one), and one more per dribble (see checkDribble).
   function touch(m, entry, frame, kicked, ballX, ballY) {
-    bump(m, entry, "touches");
     if (kicked) {
       bump(m, entry, "kicks");
       entry.kickFrame = frame;
     }
     const pos = m.possession;
     if (pos.entry !== entry) {
+      bump(m, entry, "touches");
       endPossession(m, entry, frame, ballX, ballY);
       startPossession(m, entry, frame, ballX, ballY);
     } else {
@@ -605,6 +621,7 @@ export function createStatsCollector({ trace = null } = {}) {
       if (release.valid && release.kicked && release.shot && frame > release.shot.arrival) {
         recordShot(m, release.shot, release.shot.onTarget ? "post" : "off", pos);
         pos.passFrom = null; // the pass that set it up counted already
+        bump(m, entry, "touches"); // the shot was one play, collecting it starts another
       }
       pos.lastContact = frame;
       pos.lastBallX = ballX;
@@ -868,7 +885,7 @@ export function createStatsCollector({ trace = null } = {}) {
     // normalized, attacking to the right).
     summarize(id = null) {
       const list = id == null ? [...matches.values()] : (matches.has(id) ? [matches.get(id)] : []);
-      return summarizeMatches(list);
+      return summarizeMatches(list, id == null);
     },
 
     matchIds: () => [...matches.keys()],
@@ -934,12 +951,13 @@ function addRecord(target, source) {
   target.teamFrames[2] += source.teamFrames[2];
 }
 
-// Who a row of the players table is: a name in a team.
+// Who a row of the players table is: a name in a team (team 0: the name alone, whole replay).
 export const playerKey = (team, name) => `${team}:${name}`;
 
-function summarizeMatches(list) {
+// byName: one row per name across both teams (the whole replay) instead of per name and team.
+function summarizeMatches(list, byName) {
   const teams = [null, createRecord("red"), createRecord("blue")];
-  const players = new Map(); // "<team>:<name>" -> { team, rec, ratingSum, ratingFrames }
+  const players = new Map(); // key -> { rec, sides, sidePossession, ratingSum, ratingFrames }
   const shots = [];
   let red = 0, blue = 0, frames = 0;
   let field = null, fieldFrames = -1;
@@ -957,18 +975,31 @@ function summarizeMatches(list) {
       addHeat(teams[team].heat, m.teams[team].heat);
     }
     const result = matchResult(m);
-    shots.push(...result.shots);
+    shots.push(...(byName
+      ? result.shots.map((shot) => ({ ...shot, playerKey: playerKey(0, shot.player) }))
+      : result.shots));
+    const matchFrames = new Map(); // total -> frames it got in this match
     for (const { key, team, rec, rating } of result.players) {
-      let total = players.get(key);
+      const totalKey = byName ? playerKey(0, rec.name) : key;
+      let total = players.get(totalKey);
       if (!total) {
-        total = { team, rec: createRecord(rec.name), ratingSum: 0, ratingFrames: 0 };
-        players.set(key, total);
+        total = { rec: createRecord(rec.name), sides: new Set(), sidePossession: 0, ratingSum: 0, ratingFrames: 0 };
+        players.set(totalKey, total);
       }
       addRecord(total.rec, rec);
+      matchFrames.set(total, (matchFrames.get(total) ?? 0) + rec.frames);
+      if (rec.frames > 0) {
+        total.sides.add(team);
+        total.sidePossession += m.teams[team].possessionFrames;
+      }
       if (rating != null) {
         total.ratingSum += rating * rec.frames;
         total.ratingFrames += rec.frames;
       }
+    }
+    // The same name in both teams at once: that time on the field counts once.
+    for (const [total, got] of matchFrames) {
+      total.rec.frames -= Math.max(0, got - (m.presence.get(total.rec.name)?.frames ?? got));
     }
   }
   const teamPossession = teams[1].possessionFrames + teams[2].possessionFrames;
@@ -980,13 +1011,17 @@ function summarizeMatches(list) {
   });
   const playerList = [...players.values()]
     .filter(({ rec }) => rec.frames > 0)
-    .map(({ team, rec, ratingSum, ratingFrames }) => {
-      const teamPossessionFrames = teams[team].possessionFrames;
+    .map(({ rec, sides, sidePossession, ratingSum, ratingFrames }) => {
+      const team = sides.size === 1 ? [...sides][0] : 0;
+      // In both teams: his share of the possession of the teams he was in, match by match.
+      const teamPossessionFrames = team ? teams[team].possessionFrames : sidePossession;
       return {
         ...withRates(rec),
-        key: playerKey(team, rec.name),
+        key: playerKey(byName ? 0 : team, rec.name),
         team,
-        rating: ratingFrames ? Math.round((ratingSum / ratingFrames) * 10) / 10 : null,
+        rating: !ratingFrames ? null
+          : byName ? replayRating(ratingSum / ratingFrames, ratingFrames)
+            : Math.round((ratingSum / ratingFrames) * 10) / 10,
         possession: teamPossessionFrames ? rec.possessionFrames / teamPossessionFrames : null,
       };
     })

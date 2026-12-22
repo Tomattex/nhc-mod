@@ -13,10 +13,27 @@ const notify = (success, message) =>
 // (maximized when none is chosen). The game's own resolution (renderer.resolution) is applied by
 // the renderer, which stretches it to the game area.
 export function useWindowSettings() {
-  const { player } = usePlayerData();
+  const { player, setPlayerField } = usePlayerData();
+  const renderer = player?.renderer;
   const displayMode = normalizeDisplayMode(player?.renderer?.displayMode);
   const windowResolution = player?.renderer?.windowResolution ?? NATIVE;
   const appliedRef = useRef(null);
+
+  // F11 switches between the two from anywhere in the app. It changes the setting, so
+  // Settings > Display shows the same and it is remembered.
+  useEffect(() => {
+    if (typeof window.nw === "undefined") return undefined;
+    const onKeyDown = (e) => {
+      if (e.key !== "F11") return;
+      e.preventDefault();
+      if (e.repeat) return;
+      const next = displayMode === "fullscreen" ? "windowed" : "fullscreen";
+      setPlayerField("renderer", { ...renderer, displayMode: next });
+    };
+    // Capture: before the game or a text field can swallow the key.
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [renderer, displayMode, setPlayerField]);
 
   useEffect(() => {
     if (typeof window.nw === "undefined") return undefined;

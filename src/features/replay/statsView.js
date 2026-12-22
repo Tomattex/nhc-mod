@@ -49,7 +49,7 @@ export function statColumns() {
     keyPasses: { label: t("Key passes"), title: t("Passes after which the receiver shot"), value: (p) => p.keyPasses, format: (p) => whole(p.keyPasses) },
     bigChancesCreated: { name: t("Big chances created"), label: "BCC", title: t("Big chances created: key passes for a shot of 0.3 xG or more"), value: (p) => p.bigChancesCreated, format: (p) => whole(p.bigChancesCreated) },
     xA: { name: t("Expected assists (xA)"), label: "xA", title: t("Expected assists: the xG of the shots the player's passes set up"), value: (p) => p.xA, format: (p) => decimals(p.xA) },
-    touches: { label: t("Touches"), title: t("Times the player touched or kicked the ball"), value: (p) => p.touches, format: (p) => whole(p.touches) },
+    touches: { label: t("Touches"), title: t("Plays with the ball: receiving, carrying and passing or shooting count as one, each dribble adds one"), value: (p) => p.touches, format: (p) => whole(p.touches) },
     possession: { name: t("Share of the team's possession"), label: t("Poss."), title: t("Share of the team's possession the player had the ball"), value: (p) => p.possession, format: (p) => percent(p.possession) },
     recoveries: { label: t("Recoveries"), title: t("Balls won back from the opponent or picked up loose"), value: (p) => p.recoveries, format: (p) => whole(p.recoveries) },
     interceptions: { label: t("Interceptions"), title: t("Opponent passes cut"), value: (p) => p.interceptions, format: (p) => whole(p.interceptions) },
