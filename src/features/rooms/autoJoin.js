@@ -3,7 +3,7 @@
 //   "wait"   watches the room in the room list and joins once it shows a free slot (createSlotWatcher);
 //   "retry"  joins again right after every "room is full" rejection, to win a slot the moment it
 //            frees up (createRetryLoop). The client adds no delay between a rejection and the next
-//            attempt: the time between them is the connection to the room itself.
+//            attempt (no timer, no waiting): the time between them is the connection to the room itself.
 export const AUTO_JOIN_MODES = ["wait", "retry"];
 export const AUTO_JOIN_DEFAULTS = { enabled: false, mode: "wait" };
 
@@ -35,17 +35,20 @@ export function formatElapsed(ms) {
 /**
  * Runs join attempts one after the other, never two at once.
  * attempt(reject, n) starts attempt number n and returns its cancel function; the attempt calls
- * reject(reason) when the room turns it down. reject starts the next attempt right there, inside
- * that call, when shouldRetry(reason) says so, and returns true: the caller must then do nothing
- * else with that rejection. It returns false when the loop is over (the caller handles the
+ * reject(reason) when the room turns it down. When shouldRetry(reason) says so, reject returns true
+ * (the caller must then do nothing else with that rejection) and the next attempt starts as soon
+ * as the caller's callback is over: in a microtask (`defer`), before any timer, network event or
+ * frame. Not inside the callback itself: that is node-haxball closing the previous connection, and
+ * a new one must not start in the middle of that. It returns false when the loop is over (the caller handles the
  * failure, and later closes of an attempt that got in: kicked, room closed...), and true for an
  * attempt that no longer matters (cancelled or replaced).
  * finish() once an attempt got into the room; cancel() stops the attempt in progress.
  */
-export function createRetryLoop({ attempt, shouldRetry, now = () => Date.now() }) {
+export function createRetryLoop({ attempt, shouldRetry, now = () => Date.now(), defer = queueMicrotask }) {
   let current = 0;
   let cancelCurrent = null;
   let cancelled = false;
+  let pending = false; // the next attempt is about to start
   const loop = {
     attempts: 0,
     startedAt: null,
@@ -74,14 +77,19 @@ export function createRetryLoop({ attempt, shouldRetry, now = () => Date.now() }
     const n = ++loop.attempts;
     current = n;
     const cancel = attempt((reason) => reject(n, reason), n);
-    // A rejection inside attempt() already started the next one, which owns cancelCurrent.
+    // A rejection inside attempt() may have started the next one already, which owns cancelCurrent.
     if (current === n) cancelCurrent = cancel;
   }
   function reject(n, reason) {
     if (n !== current || cancelled) return true;
     if (!loop.active) return false;
     if (shouldRetry(reason)) {
-      run();
+      if (pending) return true; // the same rejection told twice
+      pending = true;
+      defer(() => {
+        pending = false;
+        if (loop.active && !cancelled) run();
+      });
       return true;
     }
     loop.active = false;

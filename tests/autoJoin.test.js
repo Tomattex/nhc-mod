@@ -36,24 +36,50 @@ test('elapsed time', () => {
   assert.equal(formatElapsed(-5), '0:00');
 });
 
-test('the next attempt starts inside the "room is full" rejection itself', () => {
+// Runs the next attempt at once: the loop's logic without the microtask in between.
+const sync = (fn) => fn();
+
+test('the next attempt starts right after the "room is full" rejection, before any timer', async () => {
   const room = fakeRoom();
   const loop = createRetryLoop({ attempt: room.attempt, shouldRetry: isFull, now: () => 50 });
   loop.start();
   assert.equal(room.attempts.length, 1);
   assert.equal(loop.startedAt, 50);
-  // No timer, no promise: by the time reject() returns, attempt 2 is already running.
+  let timerRan = false;
+  setTimeout(() => {
+    timerRan = true;
+  }, 0);
   assert.equal(room.attempts[0].reject(FULL), true);
+  // Not inside node-haxball's close callback, but right after it (a microtask: no timer at all).
+  assert.equal(room.attempts.length, 1);
+  await Promise.resolve();
   assert.equal(room.attempts.length, 2);
   assert.equal(room.attempts[1].reject(FULL), true);
+  await Promise.resolve();
   assert.equal(room.attempts.length, 3);
+  assert.equal(timerRan, false, 'no timer ran in between');
   assert.equal(loop.attempts, 3);
   assert.equal(loop.active, true);
 });
 
-test('never two attempts at once: a late answer of an older attempt is ignored', () => {
+test('a rejection told twice, or a cancel before the next attempt starts, starts nothing more', async () => {
   const room = fakeRoom();
   const loop = createRetryLoop({ attempt: room.attempt, shouldRetry: isFull });
+  loop.start();
+  room.attempts[0].reject(FULL);
+  room.attempts[0].reject(FULL);
+  await Promise.resolve();
+  assert.equal(room.attempts.length, 2);
+  room.attempts[1].reject(FULL);
+  loop.cancel();
+  await Promise.resolve();
+  assert.equal(room.attempts.length, 2);
+  assert.equal(loop.active, false);
+});
+
+test('never two attempts at once: a late answer of an older attempt is ignored', () => {
+  const room = fakeRoom();
+  const loop = createRetryLoop({ attempt: room.attempt, shouldRetry: isFull, defer: sync });
   loop.start();
   room.attempts[0].reject(FULL);
   assert.equal(room.attempts[0].reject(FULL), true);
@@ -62,7 +88,7 @@ test('never two attempts at once: a late answer of an older attempt is ignored',
 
 test('another rejection ends the loop and is left to the caller', () => {
   const room = fakeRoom();
-  const loop = createRetryLoop({ attempt: room.attempt, shouldRetry: isFull });
+  const loop = createRetryLoop({ attempt: room.attempt, shouldRetry: isFull, defer: sync });
   loop.start();
   room.attempts[0].reject(FULL);
   assert.equal(room.attempts[1].reject(WRONG_PASSWORD), false);
@@ -72,7 +98,7 @@ test('another rejection ends the loop and is left to the caller', () => {
 
 test('cancel stops the attempt in progress; finish keeps the joined room', () => {
   const room = fakeRoom();
-  const loop = createRetryLoop({ attempt: room.attempt, shouldRetry: isFull });
+  const loop = createRetryLoop({ attempt: room.attempt, shouldRetry: isFull, defer: sync });
   loop.start();
   room.attempts[0].reject(FULL);
   loop.cancel();
@@ -81,7 +107,7 @@ test('cancel stops the attempt in progress; finish keeps the joined room', () =>
   assert.equal(room.attempts.length, 2);
 
   const joined = fakeRoom();
-  const other = createRetryLoop({ attempt: joined.attempt, shouldRetry: isFull });
+  const other = createRetryLoop({ attempt: joined.attempt, shouldRetry: isFull, defer: sync });
   other.start();
   other.finish();
   other.cancel();
@@ -102,6 +128,7 @@ test('a rejection inside the attempt itself still leaves one attempt running', (
       return cancel;
     },
     shouldRetry: isFull,
+    defer: sync,
   });
   loop.start();
   assert.equal(calls, 2);

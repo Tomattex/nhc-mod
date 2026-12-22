@@ -127,7 +127,7 @@ export default function useRoomJoin() {
             },
             onClose: (reason) => {
               if (attemptIdRef.current !== attemptId) return;
-              // The room is full: the next attempt has already started.
+              // The room is full: the next attempt starts as soon as this callback is over.
               if (reject && reject(reason)) return;
               cancelRef.current = null;
               try {
