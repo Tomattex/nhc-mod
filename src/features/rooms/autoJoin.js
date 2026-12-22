@@ -104,8 +104,10 @@ export function createRetryLoop({ attempt, shouldRetry, now = () => Date.now(), 
  * fetchRoom() resolves to the room (RoomData) or null when it is not listed. One request at a
  * time: the next one is asked `interval` ms after the previous answer. onUpdate(room) after every
  * answer; onFree(room) once, when it has a free slot (the watcher stops then).
+ * unlistedIsFree: a room the list does not show (hidden, or joined by link: it never shows up)
+ * counts as free, so it is tried again every `interval` instead of waited for forever.
  */
-export function createSlotWatcher({ fetchRoom, isFree, onUpdate, onFree, interval = WAIT_POLL_MS, schedule = setTimeout, unschedule = clearTimeout }) {
+export function createSlotWatcher({ fetchRoom, isFree, onUpdate, onFree, unlistedIsFree = false, interval = WAIT_POLL_MS, schedule = setTimeout, unschedule = clearTimeout }) {
   let stopped = false;
   let timer = null;
   const poll = async () => {
@@ -118,7 +120,7 @@ export function createSlotWatcher({ fetchRoom, isFree, onUpdate, onFree, interva
     }
     if (stopped) return;
     onUpdate?.(room);
-    if (room && isFree(room)) {
+    if (room ? isFree(room) : unlistedIsFree) {
       stopped = true;
       onFree(room);
       return;
@@ -126,8 +128,11 @@ export function createSlotWatcher({ fetchRoom, isFree, onUpdate, onFree, interva
     timer = schedule(poll, interval);
   };
   return {
-    start() {
-      poll();
+    // delayFirst: the first question waits `interval` too (after a join was turned down: the
+    // list may still show the slot someone else just took).
+    start({ delayFirst = false } = {}) {
+      if (delayFirst) timer = schedule(poll, interval);
+      else poll();
     },
     stop() {
       stopped = true;

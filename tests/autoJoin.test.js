@@ -169,6 +169,37 @@ test('the slot watcher asks one at a time, waits between answers and stops on a 
   assert.equal(scheduled.length, 2, 'nothing more is asked once there is a slot');
 });
 
+test('after a rejection the first look waits too; a room the list never shows is tried again', async () => {
+  const scheduled = [];
+  let requests = 0;
+  let freed;
+  const watcher = createSlotWatcher({
+    fetchRoom: async () => {
+      requests++;
+      return null; // hidden room / joined by link
+    },
+    isFree: () => false,
+    unlistedIsFree: true,
+    onFree: (room) => {
+      freed = room;
+    },
+    interval: 1500,
+    schedule: (fn, ms) => {
+      scheduled.push({ fn, ms });
+      return scheduled.length;
+    },
+    unschedule: () => {},
+  });
+  watcher.start({ delayFirst: true });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(requests, 0, 'nothing asked before the interval');
+  assert.equal(scheduled[0].ms, 1500);
+  await scheduled[0].fn();
+  assert.equal(requests, 1);
+  assert.equal(freed, null, 'an unlisted room counts as free: it is joined again');
+  assert.equal(scheduled.length, 1);
+});
+
 test('a stopped watcher ignores the answer in flight', async () => {
   let resolveFetch;
   let freed = false;

@@ -15,6 +15,18 @@ const ConnectionStateMessages = {
 
 const MISSING_RECAPTCHA = 38;
 
+// Lets addon instances that will never run in a room stop what they started (some start timers
+// in their constructor and only stop them in finalize, see describeAddon).
+function finalizeAddons({ plugins = [], libraries = [] } = {}) {
+  for (const addon of [...plugins, ...libraries]) {
+    try {
+      addon.finalize?.();
+    } catch {
+      // most finalizers expect a running room
+    }
+  }
+}
+
 export default function useRoomJoin() {
   const roomRef = useRef(null);
   const cancelRef = useRef(null);
@@ -72,9 +84,9 @@ export default function useRoomJoin() {
       let addons = await getRoomAddons("join", player.addons);
       if (attemptIdRef.current !== attemptId) return;
 
-      // Everything an attempt needs is ready before the first one: a retry only creates new addon
-      // instances (each room gets its own), and those are made while the previous attempt waits
-      // for the room's answer.
+      // Everything an attempt needs is ready before the first one. A retry reuses the addon
+      // instances of the attempt the room turned down before letting it in (they were never given
+      // a room); only when that attempt had already got a room are they finalized and new ones made.
       const storage = {
         player_name: player?.name?.slice(0, 25) || "",
         avatar: player?.avatar?.slice(0, 2) || null,
@@ -100,6 +112,7 @@ export default function useRoomJoin() {
         const current = () => attemptIdRef.current === attemptId && (!retry || retry.loop.attempts === n);
         const own = addons ?? newAddons();
         addons = null;
+        let attached = false; // preInit gave the addons this attempt's room
         let joining;
         try {
           joining = Room.join({
@@ -121,6 +134,7 @@ export default function useRoomJoin() {
               if (onOpen) onOpen(room);
             },
             preInit: (room) => {
+              attached = true;
               if (!current()) return;
               getRoomSession(room, API, player);
               roomRef.current = room;
@@ -128,7 +142,11 @@ export default function useRoomJoin() {
             onClose: (reason) => {
               if (attemptIdRef.current !== attemptId) return;
               // The room is full: the next attempt starts as soon as this callback is over.
-              if (reject && reject(reason)) return;
+              if (reject && reject(reason)) {
+                if (!attached) addons = own;
+                else finalizeAddons(own);
+                return;
+              }
               cancelRef.current = null;
               try {
                 API.Callback.remove("Wheel");
@@ -169,7 +187,6 @@ export default function useRoomJoin() {
           if (onError) onError(err);
           return null;
         }
-        if (retry && !addons) addons = newAddons();
         return joining.cancel;
       };
 

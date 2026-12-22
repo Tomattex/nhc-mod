@@ -50,7 +50,7 @@ export default function AutoJoinPanel({ mode, roomName, watch, since, getStatus,
           {mode === "retry"
             ? (status?.stage ? t(status.stage) : t("Connecting..."))
             : watch && !watch.listed
-              ? t("The room is not in the room list right now.")
+              ? t("The room is not in the room list (a hidden room, or joined by link): you try to join it again every few seconds.")
               : t("You join as soon as the room list shows a free slot.")}
         </p>
         {mode === "retry" ? (

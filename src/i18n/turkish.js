@@ -704,7 +704,7 @@ export default {
   "Autojoin: waiting for a free slot": "Otomatik katılım: boş yer bekleniyor",
   "Attempts": "Deneme",
   "Time": "Süre",
-  "The room is not in the room list right now.": "Oda şu anda oda listesinde yok.",
+  "The room is not in the room list (a hidden room, or joined by link): you try to join it again every few seconds.": "Oda, oda listesinde yok (gizli bir oda veya bağlantıyla girildi): birkaç saniyede bir yeniden girmeyi denersin.",
   "You join as soon as the room list shows a free slot.": "Oda listesinde boş yer görünür görünmez girersin.",
   "The room is full: each time it says so, you try again at once.": "Oda dolu: her reddedişinde hemen yeniden denersin.",
   "All countries": "Tüm ülkeler",

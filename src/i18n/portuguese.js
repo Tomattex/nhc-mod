@@ -704,7 +704,7 @@ export default {
   "Autojoin: waiting for a free slot": "Autojoin: esperando uma vaga livre",
   "Attempts": "Tentativas",
   "Time": "Tempo",
-  "The room is not in the room list right now.": "A sala não está na lista de salas agora.",
+  "The room is not in the room list (a hidden room, or joined by link): you try to join it again every few seconds.": "A sala não está na lista de salas (é oculta ou você entrou por link): uma nova tentativa de entrar é feita a cada poucos segundos.",
   "You join as soon as the room list shows a free slot.": "Você entra assim que a lista de salas mostrar uma vaga livre.",
   "The room is full: each time it says so, you try again at once.": "A sala está cheia: cada vez que ela recusa, você tenta de novo na hora.",
   "All countries": "Todos os países",

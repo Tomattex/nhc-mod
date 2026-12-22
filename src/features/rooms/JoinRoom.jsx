@@ -53,6 +53,10 @@ export default function JoinRoom() {
   const [watch, setWatch] = useState(null);
   const cancelRef = useRef(null);
   const passwordRef = useRef(location.state?.password || null);
+  // The last captcha solved for this room, tried again by the next autojoin attempts.
+  const tokenRef = useRef(null);
+  // Autojoin "wait" after a rejection: the first look at the list waits too.
+  const waitDelayRef = useRef(false);
   const { roomRef, loading, connInfo, joinRoom, getRetryStatus } = useRoomJoin();
 
   const closePopup = useCallback(() => {
@@ -84,7 +88,8 @@ export default function JoinRoom() {
     });
   }, [closePopup]);
 
-  const startWaiting = useCallback(() => {
+  const startWaiting = useCallback((afterRejection = false) => {
+    waitDelayRef.current = afterRejection;
     setWatch(null);
     setWaitingSince(Date.now());
   }, []);
@@ -95,6 +100,7 @@ export default function JoinRoom() {
     cancelRef.current?.();
     cancelRef.current = null;
     passwordRef.current = password;
+    if (recaptchaVal) tokenRef.current = recaptchaVal;
     setCancel(null);
     setDisconnectedMessage(null);
     emitClientEvent("beforeJoin", { roomId });
@@ -155,7 +161,7 @@ export default function JoinRoom() {
         const msg = err?.toString?.() ?? String(err);
         // Autojoin "wait": someone took the free slot first, so the room list is watched again.
         if (autoJoin === "wait" && isRoomFullError(err)) {
-          if (mountedRef.current) startWaiting();
+          if (mountedRef.current) startWaiting(true);
           return;
         }
         // Plugins may retry (e.g. wait for a free spot); ignored once the player left this screen.
@@ -232,16 +238,18 @@ export default function JoinRoom() {
     const watcher = createSlotWatcher({
       fetchRoom: () => fetchListedRoom(id),
       isFree: (room) => !isFullRoom(room.data),
+      // A hidden room, or one joined by link, never shows up in the list: try it again now and then.
+      unlistedIsFree: true,
       onUpdate: (room) => {
         setWatch(room ? { listed: true, players: room.data.players, maxPlayers: room.data.maxPlayers } : { listed: false });
         if (room) setRoomInfo((prev) => ({ ...prev, ...roomInfoOf(room) }));
       },
       onFree: () => {
         setWaitingSince(null);
-        attemptJoinRef.current(id, passwordRef.current, null);
+        attemptJoinRef.current(id, passwordRef.current, tokenRef.current);
       },
     });
-    watcher.start();
+    watcher.start({ delayFirst: waitDelayRef.current });
     return () => watcher.stop();
   }, [waiting, id]);
 
