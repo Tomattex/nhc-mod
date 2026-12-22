@@ -8,7 +8,7 @@ import { downloadFile } from "../../utils/downloadFile.js";
 import { t, useT } from "../../i18n/index.js";
 import { parseProfileFile, serializeProfile } from "./profileStore.js";
 import { embedAvatar, profileFileName, storeAvatar } from "./profileFiles.js";
-import { shortAuthOf } from "./authKey.js";
+import { publicAuthOf } from "./authKey.js";
 import AuthBox from "./AuthBox.jsx";
 import "../../assets/css/flags.css";
 import "../../assets/css/profiles.css";
@@ -130,8 +130,9 @@ export default function ProfilesDialog({ onClose }) {
               <span className={`flagico f-${entry.data?.geo?.flag || "none"}`} />
               <span className="profile-name">{entry.name}</span>
               <span className="profile-nick">{entry.data?.name || t("(no nick)")}</span>
-              {shortAuthOf(entry.data?.authKey) && <span className="profile-auth">{shortAuthOf(entry.data.authKey)}</span>}
               {entry.current && <i className="icon-ok" />}
+              {/* The whole public auth, on a line of its own */}
+              {publicAuthOf(entry.data?.authKey) && <code className="profile-auth">{publicAuthOf(entry.data.authKey)}</code>}
             </div>
           ))}
         </div>

@@ -1,9 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import Toggle from "../Toggle";
+import Popup from "../Popup.jsx";
 import SliderOption from "../SliderOption";
 import { useDismissable } from "../layerStack.js";
 import ClipBrowser from "../../features/clips/ClipBrowser.jsx";
-import { getClipStore } from "../../features/clips/clipFiles.js";
+import { getClipStore, getNodeModules } from "../../features/clips/clipFiles.js";
+import FolderPickerDialog from "../../features/clips/FolderPickerDialog.jsx";
+import { folderError } from "../../features/clips/folderErrors.js";
+import { createFolderBrowser } from "../../features/clips/folderBrowser.js";
+import { usePlayerData } from "../../hooks/usePlayerData.jsx";
 import {
   CLIP_DEFAULTS, CLIP_SECONDS, GOAL_DELAY, LEGACY_PLUGIN, legacyPluginActive, normalizeClipSettings,
 } from "../../features/clips/clipSettings.js";
@@ -20,10 +26,44 @@ function commitOnEnter(e) {
 
 export default function ClipsContent({ player, setPlayerField, roomRef }) {
   useT();
+  const { profiles, profileActions } = usePlayerData();
   const clips = useMemo(() => normalizeClipSettings(player.clips), [player.clips]);
   const store = getClipStore();
   const [capturing, setCapturing] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [folderMessage, setFolderMessage] = useState(null); // { text, error }
   const change = (field, value) => setPlayerField("clips", { ...clips, [field]: value });
+
+  // The clips folder ("" = the default one, Documents/Haxball Clips).
+  const setFolder = (dir) => {
+    setFolderMessage(null);
+    if (dir !== clips.folder) change("folder", dir);
+  };
+  // A path typed in the field: used only if clips can be saved there.
+  const typeFolder = (text) => {
+    const dir = text.trim();
+    if (dir === clips.folder) return;
+    if (!dir) {
+      setFolder("");
+      return;
+    }
+    const browser = createFolderBrowser(getNodeModules());
+    const result = browser.check(dir);
+    if (result.ok) setFolder(result.path);
+    else setFolderMessage({ error: true, text: folderError(result.error) });
+  };
+  // The same folder for the other profiles too (each profile keeps its own clip settings).
+  const useFolderEverywhere = () => {
+    try {
+      for (const entry of profileActions.entries()) {
+        if (entry.current) continue;
+        profileActions.setField(entry.id, "clips", { ...normalizeClipSettings(entry.data?.clips), folder: clips.folder });
+      }
+      setFolderMessage({ text: t("Every profile saves its clips in this folder now.") });
+    } catch (e) {
+      setFolderMessage({ error: true, text: t("Could not change the other profiles: {error}", { error: e?.message ?? e }) });
+    }
+  };
 
   // Escape cancels the key capture only (it is the topmost layer), not the settings popup.
   useDismissable(() => setCapturing(false), capturing);
@@ -62,6 +102,7 @@ export default function ClipsContent({ player, setPlayerField, roomRef }) {
           {t("Clips are paused while the Clips plugin is on. Clips are now part of the client: turn the plugin off in Settings > Plugins.")}
         </div>
       )}
+      <div className="settings-group-title">{t("Recording")}</div>
       <Toggle
         title={t("Automatic clips")}
         help={t("Keeps the last seconds of the game in memory: save them as a replay with the hotkey or the Clip button.")}
@@ -106,6 +147,7 @@ export default function ClipsContent({ player, setPlayerField, roomRef }) {
       </div>
       {store.hasFolder ? (
         <>
+          <div className="settings-group-title">{t("Clips folder")}</div>
           <div className="option-row clips-folder">
             <div className="label-input">
               <label htmlFor="clipsfoldertext">{t("Folder")}</label>
@@ -114,28 +156,40 @@ export default function ClipsContent({ player, setPlayerField, roomRef }) {
                 key={clips.folder}
                 type="text"
                 defaultValue={clips.folder}
-                placeholder={store.folderOf("")}
+                placeholder={store.defaultFolder()}
                 title={store.folderOf(clips.folder)}
                 onKeyDown={commitOnEnter}
-                onBlur={(e) => e.target.value.trim() !== clips.folder && change("folder", e.target.value.trim())}
+                onBlur={(e) => typeFolder(e.target.value)}
               />
             </div>
-            <div className="file-btn">
-              <label htmlFor="clipsfolder">{t("Choose folder")}</label>
-              <input
-                id="clipsfolder"
-                type="file"
-                nwdirectory=""
-                nwworkingdir={store.folderOf(clips.folder)}
-                onChange={(e) => {
-                  const dir = e.target.value;
-                  e.target.value = "";
-                  if (dir) change("folder", dir);
-                }}
-              />
-            </div>
+            <button type="button" onClick={() => setPicking(true)} data-hook="choose-folder">{t("Choose folder")}</button>
           </div>
+          <div className="clips-folder-actions">
+            <span className="clips-note">
+              {clips.folder ? t("Every clip is saved and listed here.") : t("Every clip is saved and listed here (the default folder).")}
+            </span>
+            <button type="button" disabled={!clips.folder} onClick={() => setFolder("")} data-hook="default-folder">{t("Reset to default")}</button>
+            {profiles.list.length > 1 && (
+              <button type="button" onClick={useFolderEverywhere} data-hook="all-profiles">{t("Use in every profile")}</button>
+            )}
+          </div>
+          {folderMessage && <div className={`clips-note${folderMessage.error ? " clips-error" : ""}`}>{folderMessage.text}</div>}
           <ClipBrowser folder={clips.folder} inRoom={!!roomRef} />
+          {picking && createPortal(
+            <Popup
+              PopupComponent={FolderPickerDialog}
+              popupComponentProps={{
+                title: t("Clips folder"),
+                initialPath: store.folderOf(clips.folder),
+                onSelect: (dir) => {
+                  setPicking(false);
+                  setFolder(dir);
+                },
+              }}
+              closePopup={() => setPicking(false)}
+            />,
+            document.body
+          )}
         </>
       ) : (
         <div className="clips-note">

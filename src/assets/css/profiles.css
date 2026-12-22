@@ -1,5 +1,5 @@
 /* Profiles: the profiles dialog (built on the stadium picker's list and buttons), the auth box
-   and the profile row of the nick screen and Settings → Misc. Colors come from the theme.
+   and the profile row of the nick screen and Settings → Account. Colors come from the theme.
    The dialog's rules also name .pick-stadium-view: they must win over game.css, which may load later. */
 
 .pick-stadium-view.profiles-view {
@@ -19,8 +19,9 @@
 
 .pick-stadium-view.profiles-view .list>.elem {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 0 6px;
     white-space: nowrap;
     cursor: default
 }
@@ -49,11 +50,17 @@
     font-weight: 400
 }
 
+/* The whole public auth, on a second line of the row */
 .pick-stadium-view.profiles-view .list>.elem .profile-auth {
-    flex: 0 0 auto;
+    flex: 1 0 100%;
+    padding-left: 24px;
     color: var(--text-muted);
-    font-size: 12px;
-    font-weight: 400
+    font-family: monospace;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 16px;
+    white-space: normal;
+    word-break: break-all
 }
 
 .pick-stadium-view.profiles-view .list>.elem .icon-ok {
@@ -81,7 +88,7 @@
     white-space: nowrap
 }
 
-/* Auth box (Settings → Misc and the profiles dialog) */
+/* Auth box (Settings → Account and the profiles dialog) */
 .profile-settings,
 .auth-box {
     display: flex;
@@ -89,17 +96,61 @@
     gap: 6px
 }
 
-.auth-box .auth-box-id {
+.auth-box .auth-box-part {
     display: flex;
-    align-items: baseline;
-    gap: 8px;
-    line-height: 22px
+    flex-direction: column;
+    gap: 4px
 }
 
+.auth-box .auth-box-label {
+    font-weight: 700
+}
+
+.auth-box .auth-box-sub {
+    margin-left: 8px;
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--text-secondary)
+}
+
+.auth-box .auth-box-line {
+    display: flex;
+    align-items: center;
+    gap: 6px
+}
+
+/* The public auth: whole, wrapping on narrow screens, easy to select */
 .auth-box .auth-box-value {
-    font-weight: 700;
+    flex: 1;
+    min-width: 0;
+    padding: 3px 8px;
+    border-radius: 5px;
+    background-color: var(--bg-secondary);
     color: var(--text-admin);
-    letter-spacing: .5px
+    font-family: monospace;
+    font-size: 13px;
+    line-height: 18px;
+    word-break: break-all;
+    -webkit-user-select: all;
+    user-select: all
+}
+
+.dialog .auth-box input.auth-box-key {
+    flex: 1;
+    min-width: 0;
+    height: 26px;
+    font-family: monospace;
+    font-size: 13px
+}
+
+.dialog .auth-box input.auth-box-key.readonly {
+    color: var(--text-secondary)
+}
+
+.dialog .auth-box button.auth-box-small {
+    flex: 0 0 auto;
+    padding: 4px 10px;
+    font-size: 13px
 }
 
 .auth-box .auth-box-none {
@@ -135,7 +186,7 @@
     margin-right: 2px
 }
 
-/* Profile row: nick screen and Settings → Misc */
+/* Profile row: nick screen and Settings → Account */
 .dialog .label-input.profile-pick {
     align-items: center
 }

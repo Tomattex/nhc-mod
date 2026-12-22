@@ -6,6 +6,7 @@ import {
   FIELD_VARIANTS,
   MAX_SCALE,
   MIN_SCALE,
+  SLOT_BASE,
   SLOT_IMAGE_KEYS,
   changedSlots,
   customHash,
@@ -36,8 +37,10 @@ test('the defaults reproduce the game as it was: bundled images at scale 2', () 
     assert.equal(resolved[slot].custom, null);
     assert.ok(isDefaultSlot(normalizeFieldSettings(undefined)[slot]));
   }
-  // The renderer's image keys (renderer.js texture1/2/3).
-  assert.deepEqual(SLOT_IMAGE_KEYS, { grass: 'grass', hockey: 'concrete', hockeyOutside: 'concrete2' });
+  // The renderer's image keys (renderer.js texture1/2/3/5).
+  assert.deepEqual(SLOT_IMAGE_KEYS, { grass: 'grass', grassOutside: 'grassOutside', hockey: 'concrete', hockeyOutside: 'concrete2' });
+  // Around the grass field nothing is drawn by default: the stadium's color, as the game always did.
+  assert.equal(resolved.grassOutside.variant.none, true);
   assert.equal(resolved.hockey.imageKey, 'concrete');
 });
 
@@ -51,11 +54,20 @@ test('every slot has the bundled image and valid built-in variants', () => {
       if (variant.color) assert.match(variant.color, /^#[0-9a-f]{6}$/i);
       if (variant.shade) assert.ok(variant.shade.alpha > 0 && variant.shade.alpha < 1);
       if (variant.stripes) assert.ok(variant.stripes.alpha > 0 && variant.stripes.alpha < 1);
+      if (variant.base) assert.ok(['grass', 'hockey', 'hockeyOutside'].includes(variant.base), `${slot}: ${variant.base}`);
     }
+    assert.ok(['grass', 'hockey', 'hockeyOutside'].includes(SLOT_BASE[slot]), slot);
     for (const { id } of variants) assert.equal(resolveFieldSlot(slot, { image: id }).variant.id, id);
   }
   // "striped" is a grass thing only.
   assert.equal(normalizeFieldSettings({ hockey: { image: 'striped' } }).hockey.image, 'default');
+  // Around the grass field: the grass and the hockey surroundings are offered too.
+  const outside = normalizeFieldSettings({ grassOutside: { image: 'concrete', scale: 3 } }).grassOutside;
+  assert.deepEqual(outside, { image: 'concrete', custom: null, scale: 3 });
+  assert.equal(resolveFieldSlot('grassOutside', outside).variant.base, 'hockeyOutside');
+  assert.equal(resolveFieldSlot('grassOutside', outside).imageKey, 'grassOutside');
+  // An upload that cannot be read falls back to nothing (the stadium's color) there.
+  assert.equal(resolveFieldSlot('grassOutside', { image: REF }).variant.none, true);
 });
 
 test('normalizes broken settings', () => {
@@ -67,6 +79,7 @@ test('normalizes broken settings', () => {
   });
   assert.deepEqual(settings, {
     grass: { image: 'default', custom: null, scale: MAX_SCALE },
+    grassOutside: { image: 'default', custom: null, scale: DEFAULT_SCALE },
     hockey: { image: 'default', custom: null, scale: DEFAULT_SCALE },
     hockeyOutside: { image: 'default', custom: null, scale: DEFAULT_SCALE },
   });

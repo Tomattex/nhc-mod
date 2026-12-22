@@ -1,17 +1,5 @@
 /* Clips (src/features/clips): the Clips settings tab, the saved clips list and its dialog. */
 
-/* The settings have one more tab: slimmer tabs keep them on one line, and long translations
-   wrap instead of overflowing the dialog. */
-.settings-view .tabs {
-    flex-wrap: wrap;
-    row-gap: 2px
-}
-
-.settings-view .tabs button {
-    padding-left: 10px;
-    padding-right: 10px
-}
-
 .clips-tab .clips-note {
     font-size: 12px;
     color: var(--text-secondary)
@@ -30,13 +18,102 @@
     min-width: 0
 }
 
-.clips-tab .clips-folder .file-btn {
+.clips-tab .clips-folder>button {
     flex: 0 0 auto;
-    margin-left: 6px
+    margin-left: 6px;
+    white-space: nowrap
 }
 
-.clips-tab .clips-folder .file-btn label {
-    white-space: nowrap
+.clips-tab .clips-folder-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px
+}
+
+.clips-tab .clips-folder-actions .clips-note {
+    flex: 1 1 200px
+}
+
+.dialog.settings-view .clips-tab .clips-folder-actions button {
+    padding: 4px 10px;
+    font-size: 13px
+}
+
+.clips-tab .clips-note.clips-error {
+    color: var(--btn-danger-hover);
+    overflow-wrap: anywhere
+}
+
+/* The folder picker (FolderPickerDialog.jsx): HaxBall's stadium picker with the places on the left */
+.pick-stadium-view.folder-picker-view {
+    width: 640px;
+    max-width: calc(100vw - 20px);
+    height: 100%;
+    max-height: min(460px, calc(100vh - 20px))
+}
+
+.folder-picker-view .folder-picker-path {
+    display: flex;
+    gap: 6px
+}
+
+.dialog.folder-picker-view .folder-picker-path button {
+    flex: 0 0 auto;
+    padding: 4px 10px
+}
+
+.dialog.folder-picker-view .folder-picker-path input {
+    flex: 1;
+    min-width: 0;
+    height: 28px
+}
+
+.pick-stadium-view.folder-picker-view .list.folder-picker-places {
+    flex: 0 0 140px;
+    margin-right: 6px;
+    padding-right: 6px;
+    border-right: 1px solid var(--bg-hover)
+}
+
+.pick-stadium-view.folder-picker-view .list>.elem {
+    cursor: default
+}
+
+.pick-stadium-view.folder-picker-view .list.folder-picker-folders .elem i {
+    margin-right: 4px;
+    opacity: .6
+}
+
+.pick-stadium-view.folder-picker-view .buttons {
+    flex: 0 0 120px
+}
+
+.folder-picker-view .folder-picker-empty {
+    padding: 6px;
+    font-size: 12px;
+    color: var(--text-secondary)
+}
+
+.folder-picker-view .folder-picker-target {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
+.folder-picker-view .folder-picker-error {
+    margin: 0;
+    font-size: 12px;
+    color: var(--btn-danger-hover);
+    white-space: normal
+}
+
+@media (max-width: 520px) {
+    .pick-stadium-view.folder-picker-view .list.folder-picker-places {
+        display: none
+    }
 }
 
 /* Laid out like the stadium picker: the list, and a column of buttons on its right. */

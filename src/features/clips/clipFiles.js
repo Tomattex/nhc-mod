@@ -62,15 +62,20 @@ function changed() {
 // The clip files, with Node's modules (`node`, as getNodeModules returns them) or without
 // (then clips are downloaded and there is no folder to list).
 export function createClipStore(node = getNodeModules()) {
+  // Documents/Haxball Clips: where clips go until the player picks another folder.
+  const defaultFolder = () => (node ? node.path.join(node.os.homedir(), "Documents", "Haxball Clips") : null);
+  // The folder a setting names. One that is not a full path (a broken setting, e.g. the
+  // "C:\fakepath\..." a file input may give) is not used: clips go to the default folder then.
   const folderOf = (setting) => {
     if (!node) return null;
     const custom = typeof setting === "string" ? setting.trim() : "";
-    return custom || node.path.join(node.os.homedir(), "Documents", "Haxball Clips");
+    return custom && node.path.isAbsolute(custom) ? custom : defaultFolder();
   };
 
   return {
     hasFolder: !!node,
     folderOf,
+    defaultFolder,
 
     // Returns { name, path } (path is null when it was downloaded).
     save(bytes, prefix, folderSetting) {

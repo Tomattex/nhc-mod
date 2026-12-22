@@ -1,5 +1,6 @@
-// The pictures the field background is painted with. Three slots:
+// The pictures the field background is painted with. Four slots:
 //   grass          the field of "grass" stadiums (bgType 1)
+//   grassOutside   around the field of grass stadiums (by default nothing: the stadium's own color)
 //   hockey         the field of "hockey" stadiums (bgType 2)
 //   hockeyOutside  around the field of hockey stadiums
 // Each slot uses a built-in picture ("default" is the bundled image; the others are painted from it
@@ -8,10 +9,17 @@
 // Settings: playerData.field = { [slot]: { image, custom, scale } }; `custom` remembers the last
 // uploaded picture of the slot, so it can be picked again after trying a built-in one.
 
-export const FIELD_SLOTS = ["grass", "hockey", "hockeyOutside"];
+export const FIELD_SLOTS = ["grass", "grassOutside", "hockey", "hockeyOutside"];
 
 // The renderer image each slot replaces (renderer.js params.images and setFieldAssets keys).
-export const SLOT_IMAGE_KEYS = { grass: "grass", hockey: "concrete", hockeyOutside: "concrete2" };
+export const SLOT_IMAGE_KEYS = { grass: "grass", grassOutside: "grassOutside", hockey: "concrete", hockeyOutside: "concrete2" };
+
+// The bundled picture a slot's variants are painted from, unless the variant names another (`base`).
+export const SLOT_BASE = { grass: "grass", grassOutside: "grass", hockey: "hockey", hockeyOutside: "hockeyOutside" };
+
+// The color grass stadiums usually have around the field (the classic ones' bgColor): what the
+// settings previews show for "default" around the grass field.
+export const STADIUM_GRASS_COLOR = "#718c5a";
 
 export const DEFAULT_SCALE = 2;
 export const MIN_SCALE = 0.5;
@@ -21,15 +29,23 @@ export const SCALE_STEP = 0.25;
 export const CUSTOM_PREFIX = "custom:";
 
 // Built-in pictures of each slot. A variant other than "default" is a recipe applied to the
-// slot's bundled image: `shade` covers it with a translucent color, `stripes` lightens and darkens
-// alternate tiles (mowing stripes), `color` is one solid color (the average of the bundled image,
-// for the classic look without texture).
+// slot's bundled image (or the one `base` names): `shade` covers it with a translucent color,
+// `stripes` lightens and darkens alternate tiles (mowing stripes), `color` is one solid color (the
+// average of the bundled image, for the classic look without texture). `none`: no picture at all
+// (the renderer keeps the stadium's color).
 export const FIELD_VARIANTS = {
   grass: [
     { id: "default" },
     { id: "dark", shade: { color: "#0b1a06", alpha: 0.35 } },
     { id: "striped", stripes: { alpha: 0.07 } },
     { id: "flat", color: "#749864" },
+  ],
+  grassOutside: [
+    { id: "default", none: true },
+    { id: "grass", base: "grass" },
+    { id: "dark", base: "grass", shade: { color: "#0b1a06", alpha: 0.45 } },
+    { id: "flat", color: "#5f7b4c" },
+    { id: "concrete", base: "hockeyOutside" },
   ],
   hockey: [
     { id: "default" },

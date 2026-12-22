@@ -11,6 +11,9 @@ import { usePlayerData } from '../../hooks/usePlayerData.jsx';
 import { nextDefaultThemeName, themeExportFileName } from '../../themes/themeIds.js';
 import { t, useT } from "../../i18n/index.js";
 import CustomCssDialog from "../CustomCssDialog.jsx";
+import ThemeBackgroundEditor from "./ThemeComponents/ThemeBackgroundEditor.jsx";
+import { sameBackground, themeBackground } from '../../themes/themeBackground.js';
+import "../../assets/css/themeEditor.css";
 
 function ColorAlphaControl({ value, onChange }) {
   const parsed = parseColor(value) || { r: 0, g: 0, b: 0, a: 1 };
@@ -102,20 +105,29 @@ export default function ThemeContent({ setUnsavedGuard }) {
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState('');
   const [editVars, setEditVars] = useState({});
+  // The page background being edited (themeBackground.js), as chosen: a picture may be missing yet.
+  const [editBackground, setEditBackground] = useState(() => themeBackground(null));
+  const backgroundRef = useRef(editBackground);
   const [editId, setEditId] = useState(null); // null for new, string for editing existing
   const [customDerived, setCustomDerived] = useState(new Set());
   const [importMessage, setImportMessage] = useState(null); // { error: bool, text }
-  const [initialEdit, setInitialEdit] = useState(null); // { name, vars } when the editor opened
+  const [initialEdit, setInitialEdit] = useState(null); // { name, vars, background } when the editor opened
   const [editingCss, setEditingCss] = useState(false);
   const fileInputRef = useRef(null);
   const editingRef = useRef(false);
 
-  const startEditing = useCallback((name, vars, id) => {
+  // theme: the theme whose colors and background the editor starts from.
+  const startEditing = useCallback((name, theme, id) => {
+    // The background has its own controls: the old variable for it is not edited any more.
+    const { ['--bg-body-image']: _oldImage, ...vars } = theme.variables;
+    const background = themeBackground(theme);
     setEditName(name);
-    setEditVars({ ...vars });
+    setEditVars(vars);
+    setEditBackground(background);
+    backgroundRef.current = background;
     setEditId(id);
     setCustomDerived(computeInitialCustomDerived(vars));
-    setInitialEdit({ name, vars: JSON.stringify(vars) });
+    setInitialEdit({ name, vars: JSON.stringify(vars), background });
     setEditing(true);
   }, []);
 
@@ -131,13 +143,13 @@ export default function ThemeContent({ setUnsavedGuard }) {
   // ── Create new theme ──
   const handleCreateNew = useCallback(() => {
     const current = getTheme(activeThemeId);
-    if (current) startEditing(nextDefaultThemeName(getThemeList().map(t => t.name)), current.variables, null);
+    if (current) startEditing(nextDefaultThemeName(getThemeList().map(t => t.name)), current, null);
   }, [getTheme, getThemeList, activeThemeId, startEditing]);
 
   // ── Edit existing custom theme ──
   const handleEdit = useCallback(() => {
     const theme = getTheme(activeThemeId);
-    if (theme && !theme.builtIn) startEditing(theme.name, theme.variables, theme.id);
+    if (theme && !theme.builtIn) startEditing(theme.name, theme, theme.id);
   }, [getTheme, activeThemeId, startEditing]);
 
   // ── Delete custom theme ──
@@ -153,7 +165,7 @@ export default function ThemeContent({ setUnsavedGuard }) {
     setEditVars(prev => {
       const updated = { ...prev, [varKey]: value };
       const expanded = expandThemeVariables(updated);
-      previewTheme(expanded);
+      previewTheme(expanded, themeBackground({ background: backgroundRef.current }));
       return updated;
     });
   }, [previewTheme]);
@@ -181,33 +193,27 @@ export default function ThemeContent({ setUnsavedGuard }) {
           delete updated[d.key];
         });
       }
-      previewTheme(expandThemeVariables(updated));
+      previewTheme(expandThemeVariables(updated), themeBackground({ background: backgroundRef.current }));
       return updated;
     });
   }, [previewTheme, customDerived]);
 
-  // ── Background image toggle ──
-  const handleBgImageToggle = useCallback(() => {
-    setEditVars(prev => {
-      const current = prev['--bg-body-image'] || 'none';
-      const updated = {
-        ...prev,
-        '--bg-body-image': 'none',
-      };
-      previewTheme(expandThemeVariables(updated));
-      return updated;
-    });
-  }, [previewTheme]);
+  // ── Page background (live preview) ──
+  const handleBackgroundChange = useCallback((background) => {
+    backgroundRef.current = background;
+    setEditBackground(background);
+    previewTheme(expandThemeVariables(editVars), themeBackground({ background }));
+  }, [previewTheme, editVars]);
 
   // ── Save edited theme ──
   const handleSave = useCallback(() => {
     const name = editName.trim() || t("My Theme");
-    const theme = saveCustomTheme({ id: editId, name, variables: editVars });
+    const theme = saveCustomTheme({ id: editId, name, variables: editVars, background: themeBackground({ background: editBackground }) });
     switchTheme(theme.id);
     setPlayerField('theme', theme.id);
     editingRef.current = false; // the popup may unmount right after saving: don't revert the preview
     setEditing(false);
-  }, [editId, editName, editVars, saveCustomTheme, switchTheme, setPlayerField]);
+  }, [editId, editName, editVars, editBackground, saveCustomTheme, switchTheme, setPlayerField]);
 
   // ── Cancel editing ──
   const handleCancel = useCallback(() => {
@@ -220,7 +226,8 @@ export default function ThemeContent({ setUnsavedGuard }) {
   const dirty = editing && (
     editId === null ||
     editName !== initialEdit?.name ||
-    JSON.stringify(editVars) !== initialEdit?.vars
+    JSON.stringify(editVars) !== initialEdit?.vars ||
+    !sameBackground(themeBackground({ background: editBackground }), initialEdit?.background ?? themeBackground(null))
   );
 
   // Let the settings popup ask before closing or switching tabs with unsaved changes.
@@ -255,7 +262,7 @@ export default function ThemeContent({ setUnsavedGuard }) {
       a.download = themeExportFileName(getTheme(activeThemeId));
       a.click();
       URL.revokeObjectURL(url);
-    } catch (e) {
+    } catch {
       // Fallback: copy to clipboard
       navigator.clipboard?.writeText(json);
     }
@@ -310,17 +317,13 @@ export default function ThemeContent({ setUnsavedGuard }) {
           />
         </div>
 
-        {/* Background image toggle */}
-        <div
-          className="toggle"
-          onClick={handleBgImageToggle}
-          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
-        >
-          <div>
-            <i className={`icon-${editVars['--bg-body-image'] !== 'none' ? 'ok' : 'cancel'}`} />
-            {t("Show background image")}
-          </div>
-        </div>
+        {/* The page background: none, HaxBall's picture, an online one or one from the computer */}
+        <div className="theme-editor-group-title">{t("Background")}</div>
+        <ThemeBackgroundEditor
+          background={editBackground}
+          bodyColor={editVars['--bg-body-color']}
+          onChange={handleBackgroundChange}
+        />
 
         {/* Color pickers grouped by category */}
         <div style={{ marginTop: 4, paddingRight: 4 }}>
@@ -440,6 +443,7 @@ export default function ThemeContent({ setUnsavedGuard }) {
   // ── Main view (not editing) ──
   return (
     <div className="section selected" style={{ gap: 6 }}>
+      <div className="settings-group-title">{t("Theme")}</div>
       {/* Theme selector */}
       <div className="option-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <span>{t("Theme")}</span>
@@ -503,6 +507,8 @@ export default function ThemeContent({ setUnsavedGuard }) {
         <p style={{ color: importMessage.error ? '#e56e56' : 'var(--text-secondary)', fontSize: 12, marginTop: 4 }}>{importMessage.text}</p>
       )}
 
+      <div className="settings-group-title">{t("Custom CSS")}</div>
+      <p className="settings-hint">{t("Your own CSS over the app's styles and the theme. Each theme also has its own background: edit a theme to change it.")}</p>
       {/* The player's own CSS, over the app's styles and the theme */}
       <div style={{ display: 'flex', gap: 6 }}>
         <button onClick={() => setEditingCss(true)} style={{ flex: 1 }}>

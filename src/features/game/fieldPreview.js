@@ -12,8 +12,9 @@ function roundRect(ctx, x, y, w, h, r) {
   else ctx.rect(x, y, w, h);
 }
 
-// ctx: prepared for a canvas of width x height CSS px. images/scales: { grass } for "grass",
-// { hockey, hockeyOutside } for "hockey" (image elements, and their texture scales).
+// ctx: prepared for a canvas of width x height CSS px. images/scales: { grass, grassOutside } for
+// "grass", { hockey, hockeyOutside } for "hockey" (image elements, and their texture scales; no
+// grassOutside picture: the stadium's color around the field).
 export function drawFieldPreview(ctx, kind, { width, height, images, scales }) {
   const field = kind === "grass" ? GRASS_FIELD : HOCKEY_FIELD;
   // Game units -> CSS px, leaving some of the surroundings visible.
@@ -25,7 +26,7 @@ export function drawFieldPreview(ctx, kind, { width, height, images, scales }) {
   ctx.lineWidth = lineWidth;
 
   if (kind === "grass") {
-    ctx.fillStyle = field.color;
+    ctx.fillStyle = images.grassOutside ? imagePattern(ctx, images.grassOutside, { scale: scales.grassOutside * zoom }) : field.color;
     ctx.fillRect(0, 0, width, height);
     roundRect(ctx, left, top, w, h, field.cornerRadius * zoom);
     if (images.grass) ctx.fillStyle = imagePattern(ctx, images.grass, { scale: scales.grass * zoom, x: left, y: top });

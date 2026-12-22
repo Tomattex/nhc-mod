@@ -20,12 +20,15 @@ import "../../../assets/css/fieldBackground.css";
 const THUMB_WIDTH = 56, THUMB_HEIGHT = 36;
 const PREVIEW_HEIGHT = 110;
 
-function variantName(id) {
+function variantName(slot, id) {
   switch (id) {
-    case "default": return t("Default");
+    // Around the grass field nothing is drawn by default: the stadium's own color shows.
+    case "default": return slot === "grassOutside" ? t("Stadium color") : t("Default");
     case "dark": return t("Dark");
     case "striped": return t("Striped");
     case "flat": return t("Flat");
+    case "grass": return t("Grass");
+    case "concrete": return t("Concrete");
     default: return id;
   }
 }
@@ -33,6 +36,7 @@ function variantName(id) {
 function slotTitle(slot) {
   switch (slot) {
     case "grass": return t("Grass field");
+    case "grassOutside": return t("Around the grass field");
     case "hockey": return t("Hockey field");
     default: return t("Around the hockey field");
   }
@@ -68,11 +72,12 @@ function Thumb({ slot, image, label, selected, onSelect }) {
   );
 }
 
-// A field drawn with the chosen pictures (kind "grass": the grass slot; "hockey": both hockey slots).
+// A field drawn with the chosen pictures (kind "grass": both grass slots; "hockey": both hockey slots).
 function FieldPreview({ kind, field }) {
   const ref = useRef(null);
   const [width, setWidth] = useState(0);
   const grass = usePreviewImage("grass", field.grass.image);
+  const grassOutside = usePreviewImage("grassOutside", field.grassOutside.image);
   const hockey = usePreviewImage("hockey", field.hockey.image);
   const hockeyOutside = usePreviewImage("hockeyOutside", field.hockeyOutside.image);
 
@@ -93,10 +98,10 @@ function FieldPreview({ kind, field }) {
     drawFieldPreview(ctx, kind, {
       width,
       height: PREVIEW_HEIGHT,
-      images: { grass, hockey, hockeyOutside },
-      scales: { grass: field.grass.scale, hockey: field.hockey.scale, hockeyOutside: field.hockeyOutside.scale },
+      images: { grass, grassOutside, hockey, hockeyOutside },
+      scales: { grass: field.grass.scale, grassOutside: field.grassOutside.scale, hockey: field.hockey.scale, hockeyOutside: field.hockeyOutside.scale },
     });
-  }, [kind, width, grass, hockey, hockeyOutside, field.grass.scale, field.hockey.scale, field.hockeyOutside.scale]);
+  }, [kind, width, grass, grassOutside, hockey, hockeyOutside, field.grass.scale, field.grassOutside.scale, field.hockey.scale, field.hockeyOutside.scale]);
 
   return <canvas ref={ref} className="field-bg-preview" style={{ height: PREVIEW_HEIGHT }} />;
 }
@@ -111,7 +116,7 @@ function SlotEditor({ slot, settings, busy, onChange, onUpload, onReset }) {
       </div>
       <div className="field-bg-thumbs">
         {FIELD_VARIANTS[slot].map(({ id }) => (
-          <Thumb key={id} slot={slot} image={id} label={variantName(id)} selected={settings.image === id} onSelect={() => onChange({ image: id })} />
+          <Thumb key={id} slot={slot} image={id} label={variantName(slot, id)} selected={settings.image === id} onSelect={() => onChange({ image: id })} />
         ))}
         {settings.custom && (
           <Thumb slot={slot} image={settings.custom} label={t("Custom")} selected={settings.image === settings.custom} onSelect={() => onChange({ image: settings.custom })} />
@@ -138,7 +143,7 @@ function SlotEditor({ slot, settings, busy, onChange, onUpload, onReset }) {
   );
 }
 
-// Settings > Video: the pictures the field is painted with. Changes apply to the room being played
+// Settings > Game view: the pictures the field is painted with. Changes apply to the room being played
 // right away (roomRef is the current room, if any), and to every later room and replay.
 export default function FieldBackgroundSelector({ player, setPlayerField, roomRef }) {
   useT();
@@ -218,7 +223,7 @@ export default function FieldBackgroundSelector({ player, setPlayerField, roomRe
 
   return (
     <div className="field-bg">
-      <div className="field-bg-title">{t("Field background")}</div>
+      <div className="settings-group-title">{t("Field background")}</div>
       <span className="field-bg-help">
         {roomRef?.renderer ? t("Changes show right away.") : t("Changes show in the next room or replay.")}
         {" "}{t("Pictures: PNG, JPEG, WebP or GIF, 5 MB max. They repeat over the field.")}
@@ -226,6 +231,7 @@ export default function FieldBackgroundSelector({ player, setPlayerField, roomRe
       {error && <span className="field-bg-error">{error}</span>}
       <FieldPreview kind="grass" field={field} />
       {slotEditor("grass")}
+      {slotEditor("grassOutside")}
       <FieldPreview kind="hockey" field={field} />
       {slotEditor("hockey")}
       {slotEditor("hockeyOutside")}

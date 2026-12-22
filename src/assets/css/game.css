@@ -12,6 +12,8 @@
   --bg-body: #73885c;
   --bg-body-color: #939e7f;
   --bg-body-image: url("../images/bg.png");
+  --bg-body-size: cover;
+  --bg-body-repeat: no-repeat;
   --bg-hover: #2f3c43;
   --bg-selected: #3a4952;
   --bg-odd-row: #222c31;
@@ -3248,10 +3250,10 @@ th {
 }
 
 .settings-view {
-    width: 520px;
+    width: 900px;
     max-width: calc(100vw - 20px);
     height: 100%;
-    max-height: 500px;
+    max-height: min(640px, calc(100vh - 20px));
     position: relative;
     display: flex
 }
@@ -3583,7 +3585,10 @@ body {
     color: var(--text-primary);
     background-color: var(--bg-body);
     background: var(--bg-body-color) var(--bg-body-image) fixed;
-    background-size: cover;
+    /* The theme's background picture: cover, contain (fit) or tile (src/themes/themeBackground.js) */
+    background-size: var(--bg-body-size, cover);
+    background-repeat: var(--bg-body-repeat, no-repeat);
+    background-position: center;
 }
 
 a {
