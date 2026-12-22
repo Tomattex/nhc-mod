@@ -1,7 +1,7 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDismissable } from "../../components/layerStack.js";
 import { t, useT } from "../../i18n/index.js";
-import { HEAT_COLS, HEAT_ROWS } from "./replayStats.js";
+import { HEAT_COLS, HEAT_ROWS, createStatsCollector } from "./replayStats.js";
 import { drawHeatmap, drawPitch, drawShots, pitchLayout, shotAtPoint } from "./statsDrawing.js";
 import {
   bestValue, formatMinutes, formatRating, outcomeLabel, ratingClass, redShare, shotTime, sortPlayers,
@@ -11,6 +11,8 @@ import { formatReplayTime } from "./replayTimeline.js";
 import "../../assets/css/replayStats.css";
 
 const TEAM_CLASS = { 1: "red", 2: "blue" };
+// Shown when the statistics failed (the engine gives null): nothing, in the usual shape.
+const NO_STATS = createStatsCollector().summarize(null);
 
 // Bar chart for the stats buttons: the icon font (fontello) has none.
 // Sized and colored like a font icon (.svg-icon: 1em, current text color).
@@ -155,7 +157,7 @@ function Summary({ stats, onPlayer }) {
         <h2>{t("Best players")}</h2>
         {top.length === 0 && <div className="empty">{t("Players need at least 30 seconds on the field to be rated.")}</div>}
         {top.map((p) => (
-          <div key={p.name} className="top-player" onClick={() => onPlayer(p.name)}>
+          <div key={p.key} className="top-player" onClick={() => onPlayer(p.key)}>
             <RatingBadge rating={p.rating} />
             <span className={`name ${TEAM_CLASS[p.team]}`}>{p.name}</span>
             <span className="line">
@@ -198,7 +200,7 @@ function PlayersTable({ stats, category, setCategory, sort, setSort, onPlayer })
           </thead>
           <tbody>
             {players.map((p) => (
-              <tr key={p.name} onClick={() => onPlayer(p.name)} title={t("Show {name}'s statistics", { name: p.name })}>
+              <tr key={p.key} onClick={() => onPlayer(p.key)} title={t("Show {name}'s statistics", { name: p.name })}>
                 <td className={`player ${TEAM_CLASS[p.team]}`}>{p.name}</td>
                 {current.columns.map((id) => {
                   const column = columns[id];
@@ -218,14 +220,15 @@ function PlayersTable({ stats, category, setCategory, sort, setSort, onPlayer })
   );
 }
 
-function PlayerDetail({ stats, name, onBack, scopeStart }) {
-  const player = stats.players.find((p) => p.name === name);
-  const shots = useMemo(() => stats.shots.filter((s) => s.player === name), [stats.shots, name]);
+// playerKey: the player's key (replayStats.js playerKey: team and name).
+function PlayerDetail({ stats, playerKey, onBack, scopeStart }) {
+  const player = stats.players.find((p) => p.key === playerKey);
+  const shots = useMemo(() => stats.shots.filter((s) => s.playerKey === playerKey), [stats.shots, playerKey]);
   if (!player) {
     return (
       <div className="player-detail">
         <button onClick={onBack}><i className="icon-left-dir" />{t("Back")}</button>
-        <div className="empty">{t("{name} did not play here.", { name })}</div>
+        <div className="empty">{t("{name} did not play here.", { name: playerKey.slice(playerKey.indexOf(":") + 1) })}</div>
       </div>
     );
   }
@@ -271,7 +274,7 @@ function PlayerDetail({ stats, name, onBack, scopeStart }) {
   );
 }
 
-// Who the shot map and heatmap show: "all", "team:1", "team:2" or "player:<name>".
+// Who the shot map and heatmap show: "all", "team:1", "team:2" or "player:<player key>".
 function ViewPicker({ value, onChange, players, allowAll }) {
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)}>
@@ -281,7 +284,7 @@ function ViewPicker({ value, onChange, players, allowAll }) {
       {[1, 2].map((team) => (
         <optgroup key={team} label={team === 1 ? t("Red") : t("Blue")}>
           {players.filter((p) => p.team === team).map((p) => (
-            <option key={p.name} value={`player:${p.name}`}>{p.name}</option>
+            <option key={p.key} value={`player:${p.key}`}>{p.name}</option>
           ))}
         </optgroup>
       ))}
@@ -292,7 +295,7 @@ function ViewPicker({ value, onChange, players, allowAll }) {
 function ShotsTab({ stats, view, setView, scopeStart }) {
   const shots = useMemo(() => {
     if (view.startsWith("team:")) return stats.shots.filter((s) => s.team === Number(view.slice(5)));
-    if (view.startsWith("player:")) return stats.shots.filter((s) => s.player === view.slice(7));
+    if (view.startsWith("player:")) return stats.shots.filter((s) => s.playerKey === view.slice(7));
     return stats.shots;
   }, [stats.shots, view]);
   const totals = shotTotals(shots);
@@ -328,7 +331,7 @@ function ShotsTab({ stats, view, setView, scopeStart }) {
 function HeatTab({ stats, view, setView }) {
   const heat = useMemo(() => {
     if (view.startsWith("team:")) return stats.teams[Number(view.slice(5))]?.heat ?? null;
-    return stats.players.find((p) => p.name === view.slice(7))?.heat ?? null;
+    return stats.players.find((p) => p.key === view.slice(7))?.heat ?? null;
   }, [stats, view]);
   return (
     <div className="map-tab">
@@ -350,13 +353,15 @@ export default function ReplayStats({ engine, index, matchId = null, onClose }) 
   const [tab, setTab] = useState("summary");
   const [category, setCategory] = useState("general");
   const [sort, setSort] = useState({ column: "rating", descending: true });
-  const [detail, setDetail] = useState(null);
+  const [detail, setDetail] = useState(null); // the key of the player whose page is open
   const [shotView, setShotView] = useState("all");
   const [heatView, setHeatView] = useState("team:1");
 
   const matches = useMemo(() => index?.matches ?? [], [index]);
   // Cached by the engine until the analysis goes on: re-read on each render (index updates).
-  const stats = engine.getStats(scope);
+  const summary = engine.getStats(scope);
+  const failed = summary == null;
+  const stats = summary ?? NO_STATS;
   const percent = Math.floor((index?.progress ?? 0) * 100);
   const selected = scope == null ? null : matches.find((m) => m.id === scope) ?? null;
   // Shot times are told from the start of their match.
@@ -417,7 +422,9 @@ export default function ReplayStats({ engine, index, matchId = null, onClose }) 
           <button className={tab === "heat" ? "active" : ""} onClick={() => selectTab("heat")}>{t("Heatmap")}</button>
         </div>
         <div className="stats-content thin-scrollbar">
-          {stats.players.length === 0 ? (
+          {failed ? (
+            <div className="empty">{t("The statistics could not be computed for this replay.")}</div>
+          ) : stats.players.length === 0 ? (
             <div className="empty">
               {index?.done ? t("No games were played in this replay.") : t("Analyzing replay... {percent}%", { percent })}
             </div>
@@ -425,7 +432,7 @@ export default function ReplayStats({ engine, index, matchId = null, onClose }) 
             <Summary stats={stats} onPlayer={showPlayer} />
           ) : tab === "players" ? (
             detail
-              ? <PlayerDetail stats={stats} name={detail} onBack={() => setDetail(null)} scopeStart={scopeStart} />
+              ? <PlayerDetail stats={stats} playerKey={detail} onBack={() => setDetail(null)} scopeStart={scopeStart} />
               : <PlayersTable stats={stats} category={category} setCategory={setCategory} sort={sort} setSort={setSort} onPlayer={showPlayer} />
           ) : tab === "shots" ? (
             <ShotsTab stats={stats} view={shotView} setView={setShotView} scopeStart={scopeStart} />

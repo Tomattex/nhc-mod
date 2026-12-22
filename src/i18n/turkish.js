@@ -1067,5 +1067,6 @@ export default {
   "Opponents beaten while carrying the ball": "Top sürerken geçilen rakipler",
   "Dribbled past": "Çalım yedi",
   "Times an opponent got past the player with the ball": "Bir rakibin topla oyuncuyu geçtiği sayı",
+  "The statistics could not be computed for this replay.": "Bu tekrarın istatistikleri hesaplanamadı.",
   // ---- end replay-stats ----
 };

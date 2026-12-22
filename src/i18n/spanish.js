@@ -1067,5 +1067,6 @@ export default {
   "Opponents beaten while carrying the ball": "Rivales superados llevando la pelota",
   "Dribbled past": "Regateado",
   "Times an opponent got past the player with the ball": "Veces que un rival lo pasó con la pelota",
+  "The statistics could not be computed for this replay.": "No se pudieron calcular las estadísticas de esta repetición.",
   // ---- end replay-stats ----
 };

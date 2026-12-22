@@ -150,11 +150,14 @@
     padding: 4px 10px
 }
 
+/* The fields are as tall as they are wide: room for the scrollbar is always kept, or it showing up
+   would narrow them, shorten them, hide it again... in a loop. */
 .replay-stats-view .stats-content {
     flex: 1;
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
+    scrollbar-gutter: stable;
     padding-right: 4px;
     margin-bottom: 0 !important
 }
