@@ -2410,30 +2410,11 @@ th {
     position: relative;
 }
 
-.game-timer-view>.digit::after,
-.game-timer-view>.null::after {
-    content: attr(data-value);
-    position: absolute;
-    inset: 0;
-    color: #ff8080;
-    opacity: 0;
-    pointer-events: none;
-    will-change: opacity;
-}
-
-.game-timer-view.time-warn>.digit::after,
-.game-timer-view.time-warn>.null::after {
-    animation: .3s infinite alternate linear time-warn-opacity
-}
-
-@keyframes time-warn-opacity {
-    from {
-        opacity: 0
-    }
-
-    to {
-        opacity: 1
-    }
+/* Last 30 seconds: GameStateGUI switches "blink" on and off twice a second. No CSS animation
+   here: an endless one over the game canvas made the game stutter. */
+.game-timer-view.time-warn.blink>.digit,
+.game-timer-view.time-warn.blink>.null {
+    color: #ff8080
 }
 
 @keyframes overtime-appear {

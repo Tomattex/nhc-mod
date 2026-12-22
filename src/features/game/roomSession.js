@@ -1,4 +1,5 @@
 import { t } from "../../i18n/index.js";
+import { createMuteList } from "./playerChat.js";
 
 const sessions = new WeakMap();
 const MAX_CHAT_ROWS = 200;
@@ -38,7 +39,8 @@ export function getRoomSession(room, API, { extrapolation, showControls = true }
   const handlers = {
     onAfterPlayerChat: (id, message) => {
       const player = room.getPlayer(id);
-      if (player) addRow({ type: 0, content: `${player.name}: ${message}` });
+      // The sender goes with the row, so the chat can hide the messages of muted players.
+      if (player) addRow({ type: 0, content: `${player.name}: ${message}`, playerId: id, playerName: player.name });
     },
     onAfterAnnouncement: (content, color, font) => addRow({ type: 1, content, color, font }),
     onAfterPlayerJoin: (player) => notice(t("{player} has joined", { player: player.name })),
@@ -80,6 +82,8 @@ export function getRoomSession(room, API, { extrapolation, showControls = true }
 
   const session = {
     addRow,
+    // Players muted from the player menu: their messages stay in the history but are not shown.
+    mutes: createMuteList(),
     notice,
     clear: () => {
       rows = [];

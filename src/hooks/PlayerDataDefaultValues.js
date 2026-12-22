@@ -127,6 +127,26 @@ export default {
     // ---- end create-room ----
 
     // ---- ingame-discord (2026-12 patch list) ----
+    // Discord Rich Presence (src/features/discord, desktop only): what your Discord profile shows
+    // while you use the client. clientId: the Discord application whose name Discord shows (none:
+    // presence off); largeImage/smallImage: an image of that application (its asset key) or an
+    // https URL, with their hover texts; details/state: own texts for the two lines shown while in
+    // a room ("" = the client's), with {room}, {players}, {max}, {score} and {status}.
+    discord: {
+      enabled: false,
+      clientId: "",
+      largeImage: "",
+      largeText: "",
+      smallImage: "",
+      smallText: "",
+      showRoomName: true,
+      showPlayers: true,
+      showElapsed: true,
+      showScore: true,
+      showJoinButton: false,
+      details: "",
+      state: "",
+    },
 
     // ---- end ingame-discord ----
 

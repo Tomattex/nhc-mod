@@ -34,7 +34,7 @@ test('messages received before UI subscription remain ordered with live and loca
   assert.deepEqual(initialSnapshot, [
     ...defaultNotices,
     { type: 1, content: 'Welcome', color: 0xff0000, font: 1 },
-    { type: 0, content: 'Alice: Hello' },
+    { type: 0, content: 'Alice: Hello', playerId: 1, playerName: 'Alice' },
   ]);
   assert.equal(notifications, 2);
   unsubscribe();
