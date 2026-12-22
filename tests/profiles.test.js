@@ -4,7 +4,7 @@ import {
   createProfileStore, parseProfileFile, serializeProfile, uniqueProfileName, cleanProfileName,
   PROFILES_KEY, LIVE_KEY,
 } from '../src/features/profiles/profileStore.js';
-import { isAuthKey, publicAuthOf, shortAuthOf, cleanAuthKey, AUTH_KEY_LENGTH } from '../src/features/profiles/authKey.js';
+import { isAuthKey, publicAuthOf, maskAuthKey, cleanAuthKey, AUTH_KEY_LENGTH } from '../src/features/profiles/authKey.js';
 
 function memoryStorage(initial = {}) {
   const map = new Map(Object.entries(initial));
@@ -247,7 +247,11 @@ test('auth keys', () => {
   assert.ok(!isAuthKey(`idkey.${part('A')}.${part('B')}.${part('+')}`));
   assert.ok(!isAuthKey(null));
   assert.equal(publicAuthOf(KEY_B), part('x'));
-  assert.equal(shortAuthOf(KEY_B), 'xxxxxxxx');
-  assert.equal(shortAuthOf('nope'), null);
+  assert.equal(publicAuthOf('nope'), null);
+  // The hidden key shows nothing of the key itself.
+  const masked = maskAuthKey(KEY_B);
+  assert.ok(masked.startsWith('idkey.'));
+  assert.ok(!masked.includes('x'));
+  assert.equal(maskAuthKey(null), '');
   assert.equal(cleanAuthKey(` ${KEY_A.slice(0, 60)}\n${KEY_A.slice(60)} `), KEY_A);
 });

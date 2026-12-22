@@ -17,10 +17,9 @@ export function publicAuthOf(key) {
   return isAuthKey(key) ? key.split(".")[1] : null;
 }
 
-// A few characters of the public auth: enough to tell the auths of your profiles apart.
-export function shortAuthOf(key, length = 8) {
-  const auth = publicAuthOf(key);
-  return auth ? auth.slice(0, length) : null;
+// What the hidden private key field shows: its prefix and dots, nothing of the key itself.
+export function maskAuthKey(key) {
+  return typeof key === "string" && key ? `idkey.${"•".repeat(32)}` : "";
 }
 
 // A pasted key, without the spaces and line breaks that copying it from somewhere may add.
