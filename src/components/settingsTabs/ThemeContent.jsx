@@ -443,6 +443,7 @@ export default function ThemeContent({ setUnsavedGuard }) {
   // ── Main view (not editing) ──
   return (
     <div className="section selected" style={{ gap: 6 }}>
+      <div className="settings-group-title">{t("Theme")}</div>
       {/* Theme selector */}
       <div className="option-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <span>{t("Theme")}</span>
@@ -506,6 +507,8 @@ export default function ThemeContent({ setUnsavedGuard }) {
         <p style={{ color: importMessage.error ? '#e56e56' : 'var(--text-secondary)', fontSize: 12, marginTop: 4 }}>{importMessage.text}</p>
       )}
 
+      <div className="settings-group-title">{t("Custom CSS")}</div>
+      <p className="settings-hint">{t("Your own CSS over the app's styles and the theme. Each theme also has its own background: edit a theme to change it.")}</p>
       {/* The player's own CSS, over the app's styles and the theme */}
       <div style={{ display: 'flex', gap: 6 }}>
         <button onClick={() => setEditingCss(true)} style={{ flex: 1 }}>

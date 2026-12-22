@@ -16,23 +16,23 @@ import { t, useT } from "../i18n/index.js";
 import "../assets/css/settings.css";
 
 // The sections of the settings, in the order and groups the sidebar shows them.
-// label/hint: English texts, translated when shown.
+// label/hint: functions, so they are translated into the language in use when shown.
 const GROUPS = [
-  { label: "Player", sections: [
-    { id: "account", label: "Account", hint: "Profile, auth, flag, language, avatar and kits" },
+  { id: "player", label: () => t("Player"), sections: [
+    { id: "account", label: () => t("Account"), hint: () => t("Profile, auth, flag, language, avatar and kits") },
   ] },
-  { label: "Game", sections: [
-    { id: "display", label: "Display", hint: "Window, resolutions and performance" },
-    { id: "gameView", label: "Game view", hint: "Field, players, lines and HUD" },
-    { id: "interface", label: "Chat & interface", hint: "Chat size and when the chat and cursor hide" },
-    { id: "sound", label: "Sound", hint: "Volume of each sound and your own sound files" },
-    { id: "controls", label: "Controls", hint: "Keys and on-screen controls" },
-    { id: "clips", label: "Clips", hint: "Save the last seconds of the game as a replay" },
+  { id: "game", label: () => t("Game"), sections: [
+    { id: "display", label: () => t("Display"), hint: () => t("Window, resolutions and performance") },
+    { id: "gameView", label: () => t("Game view"), hint: () => t("Field, players, lines and HUD") },
+    { id: "interface", label: () => t("Chat & interface"), hint: () => t("Chat size and when the chat and cursor hide") },
+    { id: "sound", label: () => t("Sound"), hint: () => t("Volume of each sound and your own sound files") },
+    { id: "controls", label: () => t("Controls"), hint: () => t("Keys and on-screen controls") },
+    { id: "clips", label: () => t("Clips"), hint: () => t("Save the last seconds of the game as a replay") },
   ] },
-  { label: "Client", sections: [
-    { id: "appearance", label: "Appearance", hint: "Theme, background and custom CSS" },
-    { id: "plugins", label: "Plugins", hint: "Installed plugins and the catalog" },
-    { id: "discord", label: "Discord", hint: "What your Discord profile shows while you play" },
+  { id: "client", label: () => t("Client"), sections: [
+    { id: "appearance", label: () => t("Appearance"), hint: () => t("Theme, background and custom CSS") },
+    { id: "plugins", label: () => t("Plugins"), hint: () => t("Installed plugins and the catalog") },
+    { id: "discord", label: () => t("Discord"), hint: () => t("What your Discord profile shows while you play") },
   ] },
 ];
 const SECTIONS = GROUPS.flatMap((group) => group.sections);
@@ -142,17 +142,17 @@ function SettingsPopup({onClose, setCloseGuard, roomRef, initialSection /*Player
         <div className="settings-body">
           <nav className="settings-nav thin-scrollbar" data-hook="sections">
             {GROUPS.map((group) => (
-              <div key={group.label} className="settings-nav-group">
-                <div className="settings-nav-title">{t(group.label)}</div>
+              <div key={group.id} className="settings-nav-group">
+                <div className="settings-nav-title">{group.label()}</div>
                 {group.sections.map((section) => (
                   <button
                     key={section.id}
                     onClick={() => selectTab(section.id)}
                     data-hook={`${section.id}btn`}
                     className={activeTab === section.id ? "active" : ""}
-                    title={t(section.hint)}
+                    title={section.hint()}
                   >
-                    {t(section.label)}
+                    {section.label()}
                   </button>
                 ))}
               </div>
@@ -161,8 +161,8 @@ function SettingsPopup({onClose, setCloseGuard, roomRef, initialSection /*Player
           <div className="tabcontents" ref={contentRef}>
             {current && (
               <div className="settings-section-header">
-                <h2>{t(current.label)}</h2>
-                <p>{t(current.hint)}</p>
+                <h2>{current.label()}</h2>
+                <p>{current.hint()}</p>
               </div>
             )}
             <SectionBoundary key={activeTab}>{renderContent()}</SectionBoundary>
