@@ -9,35 +9,110 @@ import ConfirmDialog from "../../components/ConfirmDialog.jsx";
 import ProfilesDialog from "../profiles/ProfilesDialog.jsx";
 import { usePlayerData } from "../../hooks/usePlayerData.jsx";
 import { setPendingReplay } from "../replay/replayStore.js";
-import { DISTANCE_LIMITS, defaultDescending, filterAndSortRooms } from "./roomListView.js";
+import {
+  DISTANCE_LIMITS, defaultDescending, filterAndSortRooms, hasActiveFilters, roomInfoOf, roomListTotals, sortColumn,
+} from "./roomListView.js";
+import {
+  formatVisitTime, getFavoritesStore, getRecentStore, isFavorite, matchSavedRoom, toggleFavorite, updateFavoriteIds,
+  useSavedRooms,
+} from "./savedRooms.js";
+import { autoJoinMode, normalizeAutoJoin } from "./autoJoin.js";
+import CountryFilter from "./components/CountryFilter.jsx";
 import PluginButtons from "../plugins/PluginButtons.jsx";
 import { emit as emitClientEvent } from "../plugins/clientPlugins.js";
 import { t, useT } from "../../i18n/index.js";
 import ClipsDialog from "../clips/ClipsDialog.jsx";
 import { getClipStore } from "../clips/clipFiles.js";
+import "../../assets/css/flags.css";
+import "../../assets/css/roomList.css";
 
-const RoomListItem = memo(({ room, isSelected, onClick, onDoubleClick }) => {
+// The lists the room list can show: every room, the favorites, the last rooms visited.
+const VIEWS = ["all", "favorites", "recent"];
+
+const nameCollator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
+
+// A row of the list. room: the room as the room list has it now (null when it is not listed);
+// entry: the saved favorite or visit it comes from; info: what joining it passes on (roomInfo).
+function liveRow(room, key = room.id, entry = null) {
+  return {
+    key,
+    id: room.id,
+    room,
+    entry,
+    info: roomInfoOf(room),
+    name: room.data.name,
+    flag: String(room.data.flag ?? "").toLowerCase(),
+    players: room.data.players,
+    maxPlayers: room.data.maxPlayers,
+    password: !!room.data.password,
+    dist: room.dist,
+    offline: false,
+    at: entry?.at ?? null,
+  };
+}
+
+function savedRow(entry, rooms, prefix) {
+  const key = `${prefix}:${entry.id}:${entry.name}`;
+  const room = matchSavedRoom(entry, rooms);
+  if (room) return liveRow(room, key, entry);
+  return {
+    key,
+    id: entry.id,
+    room: null,
+    entry,
+    info: { id: entry.id, name: entry.name, maxPlayers: entry.maxPlayers, players: null, password: entry.password, flag: entry.flag || null },
+    name: entry.name,
+    flag: entry.flag,
+    players: null,
+    maxPlayers: entry.maxPlayers,
+    password: !!entry.password,
+    dist: null,
+    offline: true,
+    at: entry.at ?? null,
+  };
+}
+
+const stop = (e) => e.stopPropagation();
+
+const RoomListItem = memo(({ row, view, favorite, isSelected, onClick, onDoubleClick, onToggleFavorite, onRemoveVisit }) => {
   useT();
-  const flagClass = "flagico " + "f-" + room.data.flag;
-  const click = useCallback(()=>onClick(room.id), [onClick, room.id]);
-  const doubleClick = useCallback(()=>onDoubleClick(room.id), [onDoubleClick, room.id]);
+  const click = useCallback(() => onClick(row.key), [onClick, row.key]);
+  const doubleClick = useCallback(() => onDoubleClick(row.key), [onDoubleClick, row.key]);
 
   return (
     <tr
       onClick={click}
       onDoubleClick={doubleClick}
-      className={isSelected ? "selected" : ""}
+      className={`${isSelected ? "selected" : ""}${row.offline ? " offline" : ""}`}
     >
       <td>
-        <span data-hook="name">{room.data.name}</span>
+        <div className="room-name">
+          <i
+            className={`room-fav icon-star${favorite ? " on" : "-empty"}`}
+            title={favorite ? t("Remove from favorites") : t("Add to favorites")}
+            onClick={(e) => { stop(e); onToggleFavorite(row); }}
+            onDoubleClick={stop}
+          />
+          {row.password && <i className="room-lock icon-lock" title={t("Password")} />}
+          <span data-hook="name">{row.name}</span>
+          {view === "recent" && (
+            <i
+              className="room-remove icon-cancel"
+              title={t("Remove from history")}
+              onClick={(e) => { stop(e); onRemoveVisit(row.entry); }}
+              onDoubleClick={stop}
+            />
+          )}
+        </div>
       </td>
       <td data-hook="players">
-        {room.data.players}/{room.data.maxPlayers}
+        {row.offline ? <span className="room-offline">{t("offline")}</span> : `${row.players}/${row.maxPlayers}`}
       </td>
-      <td data-hook="pass">{room.data.password ? t("Yes") : t("No")}</td>
       <td>
-        <div data-hook="flag" className={flagClass}></div>
-        <span data-hook="distance">{Math.round(room.dist)}km</span>
+        {row.flag ? <div data-hook="flag" className={`flagico f-${row.flag}`}></div> : null}
+        {view === "recent"
+          ? <span data-hook="when" title={row.at ? new Date(row.at).toLocaleString() : undefined}>{row.at ? formatVisitTime(row.at) : ""}</span>
+          : <span data-hook="distance">{row.dist != null ? `${Math.round(row.dist)}km` : "–"}</span>}
       </td>
     </tr>
   );
@@ -53,13 +128,17 @@ function RoomList() {
   const [roomSelected, setRoomSelected] = useState(null);
   const [popupComponent, setPopupComponent] = useState(null);
   const [popupProps, setPopupProps] = useState({});
+  const [confirmClear, setConfirmClear] = useState(false);
   const navigate = useNavigate();
-  //const join = useCallback((roomId) => navigate(`/JoinRoom/${roomId}`), [navigate]);
   const closePopup = useCallback(()=>{
     setPopupComponent(null);
     setPopupProps({});
   }, []);
   const isMountedRef = useRef(true);
+  const favoritesStore = getFavoritesStore();
+  const recentStore = getRecentStore();
+  const favorites = useSavedRooms(favoritesStore);
+  const recents = useSavedRooms(recentStore);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -91,39 +170,66 @@ function RoomList() {
   const handleSearchChange = useCallback((e) => setSearchTerm(e.target.value), []);
 
   const listView = player.roomList;
+  const view = VIEWS.includes(listView.view) ? listView.view : "all";
+  const sortedBy = sortColumn(listView.sortBy);
+  const setListView = useCallback((changes) => setPlayerField("roomList", { ...listView, ...changes }), [listView, setPlayerField]);
   const filteredRooms = useMemo(
     () => filterAndSortRooms(rooms, { ...listView, search: searchTerm }),
     [rooms, searchTerm, listView]
   );
+
+  // The rows of the list being shown. The filters are for the whole list; the search is for all.
+  const rows = useMemo(() => {
+    if (view === "all") return filteredRooms.map((room) => liveRow(room));
+    const term = searchTerm.trim().toLowerCase();
+    const searched = (row) => !term || row.name.toLowerCase().includes(term);
+    if (view === "favorites") {
+      return favorites.map((entry) => savedRow(entry, rooms, "fav")).filter(searched)
+        .sort((a, b) => Number(a.offline) - Number(b.offline) || nameCollator.compare(a.name, b.name));
+    }
+    return recents.map((entry) => savedRow(entry, rooms, "recent")).filter(searched);
+  }, [view, filteredRooms, favorites, recents, rooms, searchTerm]);
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+
   // Clicking a column header sorts by it; clicking it again reverses the order.
   const sortBy = useCallback((column) => {
-    const sameColumn = listView.sortBy === column;
-    setPlayerField("roomList", {
-      ...listView,
+    const sameColumn = sortedBy === column;
+    setListView({
       sortBy: column,
       descending: sameColumn ? !listView.descending : defaultDescending(column),
     });
-  }, [listView, setPlayerField]);
-  const handleMaxDistanceChange = useCallback(
-    (e) => setPlayerField("roomList", { ...listView, maxDistance: Number(e.target.value) }),
-    [listView, setPlayerField]
-  );
-  const sortableHeader = (column, label) => (
+  }, [listView, sortedBy, setListView]);
+  const handleMaxDistanceChange = useCallback((e) => setListView({ maxDistance: Number(e.target.value) }), [setListView]);
+  const header = (column, label) => view !== "all" ? <td>{label}</td> : (
     <td
-      className={`sortable${listView.sortBy === column ? " sorted" : ""}`}
+      className={`sortable${sortedBy === column ? " sorted" : ""}`}
       onClick={() => sortBy(column)}
     >
       {label}
-      {listView.sortBy === column && <span className="sort-arrow">{listView.descending ? "▼" : "▲"}</span>}
+      {sortedBy === column && <span className="sort-arrow">{listView.descending ? "▼" : "▲"}</span>}
     </td>
   );
+  const triFilter = (field, options, title) => (
+    <select
+      value={listView[field] ?? "all"}
+      className={(listView[field] ?? "all") !== "all" ? "active" : ""}
+      onChange={(e) => setListView({ [field]: e.target.value })}
+      title={title}
+    >
+      {options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+    </select>
+  );
 
-  const handleRowClick = useCallback((roomId) => setRoomSelected(roomId), [setRoomSelected]);
+  const handleRowClick = useCallback((key) => setRoomSelected(key), [setRoomSelected]);
 
-  const handleRowDoubleClick = useCallback(async (roomId) => {
-    const room = rooms.find(r => r.id === roomId);
-    if (room?.data?.password) {
-      const password = await promptUser({
+  const autoJoin = normalizeAutoJoin(player.autoJoin);
+  // Opens the room (asking its password first); roomInfo goes on to the room view.
+  const joinRow = useCallback(async (row) => {
+    if (!row) return;
+    let password = null;
+    if (row.password) {
+      password = await promptUser({
         title: t("Password required"),
         message: t("This room requires a password:"),
         placeholder: t("Enter password…"),
@@ -131,28 +237,29 @@ function RoomList() {
         submitText: t("Join"),
       });
       if (password === null) return;
-      navigate(`/JoinRoom/${roomId}`, { state: { password } });
-    } else {
-      navigate(`/JoinRoom/${roomId}`);
     }
-  }, [navigate, rooms, promptUser]);
+    navigate(`/JoinRoom/${row.id}`, { state: { password, roomInfo: row.info, autoJoin: autoJoinMode(player.autoJoin) } });
+  }, [navigate, promptUser, player.autoJoin]);
 
-  const handleJoinClick = useCallback(async () => {
-    const room = rooms.find(r => r.id === roomSelected);
-    if (room?.data?.password) {
-      const password = await promptUser({
-        title: t("Password required"),
-        message: t("This room requires a password:"),
-        placeholder: t("Enter password…"),
-        inputType: "password",
-        submitText: t("Join"),
-      });
-      if (password === null) return;
-      navigate(`/JoinRoom/${roomSelected}`, { state: { password } });
-    } else {
-      navigate(`/JoinRoom/${roomSelected}`);
-    }
-  }, [navigate, roomSelected, rooms, promptUser]);
+  const handleRowDoubleClick = useCallback(
+    (key) => joinRow(rowsRef.current.find((row) => row.key === key)),
+    [joinRow]
+  );
+  const handleJoinClick = useCallback(
+    () => joinRow(rows.find((row) => row.key === roomSelected)),
+    [joinRow, rows, roomSelected]
+  );
+
+  const handleToggleFavorite = useCallback((row) => {
+    favoritesStore.set(toggleFavorite(favoritesStore.get(), row.room ?? row.entry));
+  }, [favoritesStore]);
+  const handleRemoveVisit = useCallback((entry) => {
+    recentStore.set(recentStore.get().filter((visit) => visit.id !== entry.id));
+  }, [recentStore]);
+  const clearHistory = useCallback(() => {
+    setConfirmClear(false);
+    recentStore.set([]);
+  }, [recentStore]);
 
   const handleJoinHidden = useCallback(async () => {
     const input = await promptUser({
@@ -167,7 +274,7 @@ function RoomList() {
     const passwordMatch = trimmed.match(/&p=([^&]+)/);
     const roomId = idMatch ? idMatch[1] : trimmed;
     if (!roomId) return;
-    
+
     let password = null;
     if (passwordMatch && passwordMatch.length > 0 &&passwordMatch[1]) {
       password = await promptUser({
@@ -179,8 +286,8 @@ function RoomList() {
       });
     }
 
-    navigate(`/JoinRoom/${roomId}`, { state: { password: password || null } });
-  }, [navigate, promptUser]);
+    navigate(`/JoinRoom/${roomId}`, { state: { password: password || null, autoJoin: autoJoinMode(player.autoJoin) } });
+  }, [navigate, promptUser, player.autoJoin]);
 
   const showCreateRoom = useCallback(() => navigate("/CreateRoom"), [navigate]);
   const handleSettings = useCallback(() => {
@@ -193,11 +300,15 @@ function RoomList() {
       getRooms(player.geo).then((data) => {
         if (isMountedRef.current) {
           setRooms(data);
+          // Favorites that came back with another id are followed by their name.
+          const favs = favoritesStore.get();
+          const updated = updateFavoriteIds(favs, data);
+          if (updated !== favs) favoritesStore.set(updated);
           emitClientEvent("roomListLoaded", { rooms: data });
         }
       });
     }
-  }, [player.geo]);
+  }, [player.geo, favoritesStore]);
   const goToNameForm = useCallback(() => navigate('/'), [navigate]);
   const handleProfiles = useCallback(() => {
     setPopupProps({});
@@ -219,7 +330,6 @@ function RoomList() {
       if (isMountedRef.current) setReplayError(t("\"{file}\" is not a valid .hbr2 replay ({error}).", { file: file.name, error: err?.message ?? err }));
     }
   }, [navigate]);
-  const goToSandbox = useCallback(() => navigate('/CreateSandbox'), [navigate]);
   // Saved clips are files in a folder, so they can only be listed on desktop.
   const showClips = useCallback(() => {
     setPopupProps({});
@@ -231,11 +341,11 @@ function RoomList() {
   }, [refresh]);
 
   useEffect(() => {
-    if (roomSelected && !filteredRooms.some((r) => r.id === roomSelected)) {
+    if (roomSelected && !rows.some((row) => row.key === roomSelected)) {
       setRoomSelected(null);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filteredRooms]);
+  }, [rows]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -251,10 +361,10 @@ function RoomList() {
       }
     };
   }, []);
-  
+
   useEffect(() => {
     psRef.current?.update();
-  }, [filteredRooms]);
+  }, [rows]);
 
   useEffect(() => {
     if (containerRef.current) {
@@ -272,6 +382,15 @@ function RoomList() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const totals = useMemo(() => roomListTotals(rooms), [rooms]);
+  const filtered = view === "all" && (hasActiveFilters(listView) || searchTerm.trim() !== "");
+  const setAutoJoin = (changes) => setPlayerField("autoJoin", { ...autoJoin, ...changes });
+  const emptyText = view === "favorites"
+    ? (favorites.length ? t("No favorite matches the search.") : t("No favorite rooms yet. Mark rooms with the star."))
+    : view === "recent"
+      ? (recents.length ? t("No visited room matches the search.") : t("No rooms visited yet."))
+      : rooms.length > 0 ? t("No rooms match the search or the filters.") : null;
+
   return (
     <div className="container flexRow">
       <div className="flexCol flexGrow">
@@ -287,6 +406,17 @@ function RoomList() {
               message={replayError}
               buttons={[{ label: t("Ok"), onClick: closeReplayError }]}
               onDismiss={closeReplayError}
+            />
+          )}
+          {confirmClear && (
+            <ConfirmDialog
+              title={t("Clear the history?")}
+              message={t("The list of the rooms you visited is emptied.")}
+              onDismiss={() => setConfirmClear(false)}
+              buttons={[
+                { label: t("Clear history"), onClick: clearHistory, className: "confirm-danger" },
+                { label: t("Cancel"), onClick: () => setConfirmClear(false) },
+              ]}
             />
           )}
           <div className="dialog">
@@ -309,23 +439,61 @@ function RoomList() {
                   ))}
                 </select>
               </div>
+              <div className="room-filters">
+                {triFilter("password", [
+                  ["all", t("With or without password")],
+                  ["only", t("With password")],
+                  ["hide", t("Without password")],
+                ], t("Password"))}
+                {triFilter("full", [
+                  ["all", t("Full or not")],
+                  ["only", t("Only full")],
+                  ["hide", t("Not full")],
+                ], t("Full rooms"))}
+                {triFilter("empty", [
+                  ["all", t("Empty or not")],
+                  ["only", t("Only empty")],
+                  ["hide", t("Not empty")],
+                ], t("Empty rooms"))}
+                <CountryFilter
+                  rooms={rooms}
+                  selected={Array.isArray(listView.flags) ? listView.flags : []}
+                  onChange={(flags) => setListView({ flags })}
+                />
+              </div>
             </div>
             <p>{t("Tip: Join rooms near you to reduce lag.")}</p>
             <div className="splitter">
               <div className="list">
+                <div className="roomlist-tabs">
+                  {VIEWS.map((name) => (
+                    <button
+                      key={name}
+                      data-hook={`view-${name}`}
+                      className={view === name ? "active" : ""}
+                      onClick={() => setListView({ view: name })}
+                    >
+                      {name === "all" && t("All rooms")}
+                      {name === "favorites" && <><i className="icon-star" />{t("Favorites ({count})", { count: favorites.length })}</>}
+                      {name === "recent" && t("Recent ({count})", { count: recents.length })}
+                    </button>
+                  ))}
+                  <div className="spacer" />
+                  {view === "recent" && recents.length > 0 && (
+                    <button className="roomlist-clear" onClick={() => setConfirmClear(true)}>{t("Clear history")}</button>
+                  )}
+                </div>
                 <table className="header">
                   <colgroup>
-                    <col></col>
                     <col></col>
                     <col></col>
                     <col></col>
                   </colgroup>
                   <thead>
                     <tr>
-                      {sortableHeader("name", t("Name"))}
-                      {sortableHeader("players", t("Players"))}
-                      {sortableHeader("pass", t("Pass"))}
-                      {sortableHeader("distance", t("Distance"))}
+                      {header("name", t("Name"))}
+                      {header("players", t("Players"))}
+                      {view === "recent" ? <td>{t("Visited")}</td> : header("distance", t("Distance"))}
                     </tr>
                   </thead>
                 </table>
@@ -340,23 +508,24 @@ function RoomList() {
                       <col></col>
                       <col></col>
                       <col></col>
-                      <col></col>
                     </colgroup>
                     <tbody data-hook="list">
-                      {filteredRooms.length === 0 && rooms.length > 0 ? (
+                      {rows.length === 0 && emptyText ? (
                         <tr>
-                          <td colSpan={4} data-hook="no-results">
-                            {t("No rooms match the search or the distance filter.")}
-                          </td>
+                          <td colSpan={3} data-hook="no-results">{emptyText}</td>
                         </tr>
                       ) : (
-                        filteredRooms.map((room) => (
+                        rows.map((row) => (
                           <RoomListItem
-                            key={room.id}
-                            room={room}
-                            isSelected={roomSelected === room.id}
+                            key={row.key}
+                            row={row}
+                            view={view}
+                            favorite={view === "favorites" || isFavorite(favorites, row.room ?? row.entry)}
+                            isSelected={roomSelected === row.key}
                             onClick={handleRowClick}
                             onDoubleClick={handleRowDoubleClick}
+                            onToggleFavorite={handleToggleFavorite}
+                            onRemoveVisit={handleRemoveVisit}
                           />
                         ))
                       )}
@@ -390,12 +559,6 @@ function RoomList() {
                 </button>
                 <PluginButtons place="roomList" />
                 <div className="spacer"></div>
-                <button
-                  onClick={goToSandbox}
-                  data-hook="sandbox"
-                >
-                  <div>{t("Sandbox")}</div>
-                </button>
                 <div className="file-btn">
                   <label htmlFor="replayfile">
                     <i className="icon-play"></i>
@@ -429,7 +592,29 @@ function RoomList() {
                 </button>
               </div>
             </div>
-            <p>{/* count all players of rooms */}</p>
+            <div className="roomlist-footer">
+              <div
+                className="autojoin-option"
+                title={t("When a room is full: wait until the room list shows a free slot, or join again right after each rejection to win the slot.")}
+              >
+                <span className="toggle" data-hook="autojoin" onClick={() => setAutoJoin({ enabled: !autoJoin.enabled })}>
+                  <i className={`icon-${autoJoin.enabled ? "ok" : "cancel"}`} />
+                  {t("Autojoin")}
+                </span>
+                <select
+                  value={autoJoin.mode}
+                  disabled={!autoJoin.enabled}
+                  onChange={(e) => setAutoJoin({ mode: e.target.value })}
+                >
+                  <option value="wait">{t("Wait for a free slot")}</option>
+                  <option value="retry">{t("Retry without delay")}</option>
+                </select>
+              </div>
+              <div className="roomlist-count" data-hook="total">
+                {t("{players} players in {rooms} rooms", { players: totals.players, rooms: totals.rooms })}
+                {filtered && <span className="roomlist-shown">· {t("{count} shown", { count: rows.length })}</span>}
+              </div>
+            </div>
           </div>
         </div>
       </div>

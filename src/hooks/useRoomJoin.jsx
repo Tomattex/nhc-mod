@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePlayerData } from './usePlayerData';
 import { getRoomSession } from '../features/game/roomSession.js';
-import { getRoomAddons } from '../features/plugins/addonStore.js';
+import { getCachedAddons, getRoomAddons } from '../features/plugins/addonStore.js';
+import { instantiateForRoom } from '../features/plugins/addons.js';
+import { createRetryLoop } from '../features/rooms/autoJoin.js';
 const ConnectionStateMessages = {
   [-1]: 'Trying reverse connection...',
   [0]: 'Connecting to master...',
@@ -11,10 +13,14 @@ const ConnectionStateMessages = {
   [4]: 'Connection failed'
 };
 
+const MISSING_RECAPTCHA = 38;
+
 export default function useRoomJoin() {
   const roomRef = useRef(null);
   const cancelRef = useRef(null);
   const attemptIdRef = useRef(0);
+  // While joining again after each "room is full" (autojoin "retry"): { loop, stage }.
+  const retryRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [connInfo, setConnInfo] = useState('');
   const API = window.API;
@@ -24,22 +30,25 @@ export default function useRoomJoin() {
   const clearActiveJoin = () => {
     const cancel = cancelRef.current;
     cancelRef.current = null;
+    retryRef.current = null;
     if (cancel) {
       try {
         cancel();
-      } catch (e) {
+      } catch {
         // ignore cancellation errors from older attempts
       }
     }
     attemptIdRef.current += 1;
     try {
       API.Callback.remove("Wheel");
-    } catch (e) {
+    } catch {
       // ignore cleanup errors from older attempts
     }
   };
 
-  const joinRoom = async ({ id, password = null, onOpen, onError, onClose, recaptchaVal = null, recaptchaFn } = {}) => {
+  // retryWhenFull: join again right away each time the room says it is full, until it lets the
+  // player in, rejects them for another reason, or the join is cancelled.
+  const joinRoom = async ({ id, password = null, onOpen, onError, onClose, recaptchaVal = null, recaptchaFn, retryWhenFull = false } = {}) => {
     clearActiveJoin();
     setLoading(true);
     setConnInfo('');
@@ -60,65 +69,123 @@ export default function useRoomJoin() {
       const geo = player.geo || await Utils.getGeo();
       setPlayerField('geo', geo);
       const token = recaptchaVal || null;
-      const { plugins, libraries } = await getRoomAddons("join", player.addons);
+      let addons = await getRoomAddons("join", player.addons);
       if (attemptIdRef.current !== attemptId) return;
 
-      const { cancel } = Room.join({
-        id,
-        password,
-        authObj,
-        token,
-      }, {
-        storage: {
-          player_name: player?.name?.slice(0, 25) || "",
-          avatar: player?.avatar?.slice(0, 2) || null,
-          player_auth_key: authKey,
-          geo: player?.geo || { lon: 0, lat: 0 }
-        },
-        renderer: null,
-        plugins,
-        libraries,
-        onOpen: (room) => {
-          if (attemptIdRef.current !== attemptId) return;
-          roomRef.current = room;
+      // Everything an attempt needs is ready before the first one: a retry only creates new addon
+      // instances (each room gets its own), and those are made while the previous attempt waits
+      // for the room's answer.
+      const storage = {
+        player_name: player?.name?.slice(0, 25) || "",
+        avatar: player?.avatar?.slice(0, 2) || null,
+        player_auth_key: authKey,
+        geo: player?.geo || { lon: 0, lat: 0 }
+      };
+      const newAddons = () => {
+        const registry = getCachedAddons();
+        if (!registry) return { plugins: [], libraries: [] };
+        try {
+          const { plugins, libraries, failed } = instantiateForRoom(registry, API, "join", player.addons);
+          failed.forEach(({ name, error }) => console.error(`Addon ${name} could not be created`, error));
+          return { plugins, libraries };
+        } catch (e) {
+          console.error("Could not create the addons", e);
+          return { plugins: [], libraries: [] };
+        }
+      };
+
+      const retry = retryWhenFull ? { loop: null, stage: null } : null;
+      // reject: the retry loop's, null for a single attempt. n: the attempt's number.
+      const startAttempt = (reject, n = 1) => {
+        const current = () => attemptIdRef.current === attemptId && (!retry || retry.loop.attempts === n);
+        const own = addons ?? newAddons();
+        addons = null;
+        let joining;
+        try {
+          joining = Room.join({
+            id,
+            password,
+            authObj,
+            token,
+          }, {
+            storage,
+            renderer: null,
+            plugins: own.plugins,
+            libraries: own.libraries,
+            onOpen: (room) => {
+              if (!current()) return;
+              retry?.loop.finish();
+              roomRef.current = room;
+              cancelRef.current = null;
+              setLoading(false);
+              if (onOpen) onOpen(room);
+            },
+            preInit: (room) => {
+              if (!current()) return;
+              getRoomSession(room, API, player);
+              roomRef.current = room;
+            },
+            onClose: (reason) => {
+              if (attemptIdRef.current !== attemptId) return;
+              // The room is full: the next attempt has already started.
+              if (reject && reject(reason)) return;
+              cancelRef.current = null;
+              try {
+                API.Callback.remove("Wheel");
+              } catch {
+                // not added any more
+              }
+              setLoading(false);
+              if (reason && reason.code == MISSING_RECAPTCHA) {
+                if (recaptchaFn) recaptchaFn(reason);
+              } else {
+                if (onClose) onClose(reason);
+              }
+            },
+            onError: (err) => {
+              if (!current()) return;
+              retry?.loop.finish();
+              cancelRef.current = null;
+              try {
+                API.Callback.remove("Wheel");
+              } catch {
+                // not added any more
+              }
+              setLoading(false);
+              if (onError) onError(err);
+            },
+            onConnInfo: (state) => {
+              if (!current()) return;
+              if (retry) retry.stage = ConnectionStateMessages[state];
+              else setConnInfo((prev) => prev+"," + ConnectionStateMessages[state]);
+            }
+          });
+        } catch (err) {
+          // The first attempt is inside joinRoom's try; a retry runs from a callback of the room.
+          if (!retry || n === 1) throw err;
+          retry.loop.finish();
           cancelRef.current = null;
-          setLoading(false);
-          if (onOpen) onOpen(room);
-        },
-        preInit: (room) => {
-          if (attemptIdRef.current !== attemptId) return;
-          getRoomSession(room, API, player);
-          roomRef.current = room;
-        },
-        onClose: (reason) => {
-          if (attemptIdRef.current !== attemptId) return;
-          cancelRef.current = null;
-          try {
-            API.Callback.remove("Wheel");
-          } catch (e) {}
-          setLoading(false);
-          if (reason && reason.code == 38) {
-            if (recaptchaFn) recaptchaFn(reason);
-          } else {
-            if (onClose) onClose(reason);
-          }
-        },
-        onError: (err) => {
-          if (attemptIdRef.current !== attemptId) return;
-          cancelRef.current = null;
-          try {
-            API.Callback.remove("Wheel");
-          } catch (e) {}
           setLoading(false);
           if (onError) onError(err);
-        },
-        onConnInfo: (state) => {
-          if (attemptIdRef.current !== attemptId) return;
-          setConnInfo((prev) => prev+"," + ConnectionStateMessages[state]);
+          return null;
         }
-      });
+        if (retry && !addons) addons = newAddons();
+        return joining.cancel;
+      };
 
+      if (!retry) {
+        const cancel = startAttempt(null);
+        cancelRef.current = cancel;
+        return cancel;
+      }
+      retry.loop = createRetryLoop({
+        attempt: startAttempt,
+        shouldRetry: (reason) => reason?.code === API.Errors.ErrorCodes.RoomFull,
+      });
+      retryRef.current = retry;
+      const cancel = () => retry.loop.cancel();
       cancelRef.current = cancel;
+      retry.loop.start();
       return cancel;
     } catch (err) {
       cancelRef.current = null;
@@ -127,11 +194,19 @@ export default function useRoomJoin() {
     }
   }
 
+  // The retry loop's progress, read by the autojoin panel a few times per second:
+  // { attempts, startedAt, stage } or null when not retrying.
+  const getRetryStatus = useCallback(() => {
+    const retry = retryRef.current;
+    if (!retry?.loop?.active) return null;
+    return { attempts: retry.loop.attempts, startedAt: retry.loop.startedAt, stage: retry.stage };
+  }, []);
+
   useEffect(() => {
     return () => {
       clearActiveJoin();
     };
   }, []);
 
-  return { roomRef, loading, connInfo, joinRoom };
+  return { roomRef, loading, connInfo, joinRoom, getRetryStatus };
 }

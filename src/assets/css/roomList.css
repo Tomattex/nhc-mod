@@ -1,0 +1,348 @@
+/* Room list: filters, country filter, list tabs, favorites, footer with autojoin and totals,
+   and the autojoin panels of the join screen. */
+
+/* ── Filters (under the search box) ── */
+.dialog > div > .room-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: -10px 0 12px;
+}
+
+.room-filters select,
+.room-filters .filter-btn {
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--bg-selected);
+    border-radius: 5px;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-family: "Open Sans", sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    outline: none;
+    cursor: pointer;
+}
+
+.room-filters select:hover,
+.room-filters .filter-btn:hover {
+    background-color: var(--bg-hover);
+}
+
+.room-filters select.active,
+.room-filters .filter-btn.active {
+    border-color: var(--border-accent);
+    background-color: var(--bg-selected);
+}
+
+.room-filters select option {
+    background-color: var(--bg-primary);
+}
+
+/* ── Country filter ── */
+.room-filters .country-filter {
+    position: relative;
+}
+
+.dialog .room-filters .filter-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    line-height: 26px;
+}
+
+.room-filters .filter-btn i {
+    font-size: 11px;
+    opacity: .7;
+}
+
+.room-filters .country-popover {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 20;
+    width: 260px;
+    padding: 8px;
+    box-sizing: border-box;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--bg-selected);
+    border-radius: 5px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .5);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.room-filters .country-popover input {
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--border-accent);
+    border-radius: 5px;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    outline: none;
+}
+
+.room-filters .country-list {
+    max-height: 260px;
+    overflow-y: auto;
+}
+
+.room-filters .country-list .elem {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    line-height: 24px;
+    padding: 0 6px;
+    border-radius: 3px;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.room-filters .country-list .elem:hover {
+    background-color: var(--bg-hover);
+}
+
+.room-filters .country-list .elem.selected {
+    background-color: var(--bg-selected);
+}
+
+.room-filters .country-list .elem i {
+    font-size: 12px;
+}
+
+.room-filters .country-list .elem .name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.room-filters .country-list .elem .count {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.room-filters .country-list .empty {
+    color: var(--text-secondary);
+    padding: 4px 6px;
+}
+
+/* ── List tabs: all rooms, favorites, recent ── */
+.roomlist-view .roomlist-tabs {
+    display: flex;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.roomlist-view .roomlist-tabs>button {
+    font-size: 13px;
+    padding: 5px 12px;
+    border-radius: 0;
+    margin-right: 2px;
+}
+
+.roomlist-view .roomlist-tabs>button:first-child {
+    border-radius: 5px 0 0 5px;
+}
+
+.roomlist-view .roomlist-tabs>button:nth-child(3) {
+    border-radius: 0 5px 5px 0;
+}
+
+.roomlist-view .roomlist-tabs>button.active {
+    background-color: var(--btn-primary-hover);
+    box-shadow: inset 0 -2px 0 var(--border-accent);
+}
+
+.roomlist-view .roomlist-tabs>button i {
+    margin-right: 4px;
+}
+
+.roomlist-view .roomlist-tabs>.spacer {
+    flex: 1;
+}
+
+.dialog .roomlist-tabs>button.roomlist-clear {
+    border-radius: 5px;
+    margin-right: 0;
+    background-color: var(--btn-danger);
+}
+
+.dialog .roomlist-tabs>button.roomlist-clear:hover {
+    background-color: var(--btn-danger-hover);
+}
+
+/* ── Rows: favorite star, password lock, offline rooms ── */
+.roomlist-view .list .room-name {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.roomlist-view .list .room-name [data-hook=name] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+}
+
+.roomlist-view .list .room-fav {
+    cursor: pointer;
+    color: var(--text-muted);
+    margin-right: 2px;
+    font-size: 12px;
+}
+
+.roomlist-view .list .room-fav:hover,
+.roomlist-view .list .room-fav.on {
+    color: var(--text-admin);
+}
+
+.roomlist-view .list .room-lock {
+    color: var(--text-secondary);
+    font-size: 11px;
+    margin-right: 3px;
+}
+
+.roomlist-view .list .room-remove {
+    cursor: pointer;
+    font-size: 11px;
+    opacity: 0;
+    margin-left: 4px;
+}
+
+.roomlist-view .list tr:hover .room-remove {
+    opacity: .7;
+}
+
+.roomlist-view .list .room-remove:hover {
+    opacity: 1 !important;
+}
+
+.roomlist-view .list tbody tr.offline {
+    color: var(--text-muted);
+}
+
+.roomlist-view .list .room-offline {
+    font-style: italic;
+}
+
+.roomlist-view .list [data-hook=when] {
+    margin-left: 4px;
+    font-size: 12px;
+}
+
+/* ── Footer: autojoin and totals ── */
+.roomlist-view .roomlist-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-top: 8px;
+    min-height: 28px;
+}
+
+.roomlist-view .autojoin-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.roomlist-view .autojoin-option .toggle {
+    line-height: 26px;
+    padding: 0 8px 0 4px;
+    border-radius: 5px;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    font-weight: 600;
+}
+
+.roomlist-view .autojoin-option .toggle:hover {
+    background-color: var(--bg-hover);
+}
+
+.roomlist-view .autojoin-option .toggle i {
+    margin-right: 4px;
+}
+
+.roomlist-view .autojoin-option select {
+    height: 26px;
+    padding: 0 6px;
+    border: 1px solid var(--bg-selected);
+    border-radius: 5px;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+}
+
+.roomlist-view .autojoin-option select:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+.roomlist-view .roomlist-count {
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.roomlist-view .roomlist-shown {
+    margin-left: 4px;
+}
+
+/* ── Autojoin panels (join screen) ── */
+.connecting-view .dialog.autojoin-view {
+    width: 340px;
+    height: auto;
+    min-height: 260px;
+}
+
+.autojoin-view .autojoin-room {
+    font-weight: 600;
+    margin: 0 0 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.autojoin-view .autojoin-stats {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.autojoin-view .autojoin-stats>div {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 4px;
+    background-color: var(--bg-secondary);
+    border-radius: 5px;
+}
+
+.autojoin-view .autojoin-stats span {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.autojoin-view .autojoin-stats b {
+    font-size: 22px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.autojoin-view .autojoin-note {
+    color: var(--text-secondary);
+    font-size: 13px;
+    margin: 0 0 8px;
+}
+
+.autojoin-view button {
+    margin-top: auto;
+}
