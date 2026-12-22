@@ -102,12 +102,19 @@ export default {
       hockey: { image: "default", custom: null, scale: 2 },
       hockeyOutside: { image: "default", custom: null, scale: 2 },
     },
-    // Room list: column it is sorted by (name, players, pass, distance), direction, and the
-    // distance filter in km (0 = no limit).
+    // Room list: column it is sorted by (name, players, distance), direction, the distance filter in
+    // km (0 = no limit), the password/full/empty filters ("all", "only" or "hide" those rooms), the
+    // countries shown (flag codes, [] = all) and the list shown: "all", "favorites" or "recent"
+    // (see src/features/rooms/roomListView.js; favorites and visits are not per profile: savedRooms.js).
     roomList: {
       sortBy: "distance",
       descending: false,
       maxDistance: 0,
+      password: "all",
+      full: "all",
+      empty: "all",
+      flags: [],
+      view: "all",
     },
     // Saved addon settings, by addon name:
     // plugins: { [name]: { enabled, vars: { [variable]: value } } }, libraries: { [name]: { vars } }
@@ -119,7 +126,12 @@ export default {
     githubUser: "",
 
     // ---- rooms (2026-12 patch list) ----
-
+    // Autojoin from the room list when a room is full (src/features/rooms/autoJoin.js). mode: "wait"
+    // (join once the room list shows a free slot) or "retry" (join again right after each rejection).
+    autoJoin: {
+      enabled: false,
+      mode: "wait",
+    },
     // ---- end rooms ----
 
     // ---- create-room (2026-12 patch list) ----

@@ -3048,12 +3048,7 @@ th {
 
 .roomlist-view>.dialog>.splitter>.list col:nth-child(3),
 .room-view.roomlist-view>.container>.splitter>.list col:nth-child(3) {
-    width: 52px
-}
-
-.roomlist-view>.dialog>.splitter>.list col:nth-child(4),
-.room-view.roomlist-view>.container>.splitter>.list col:nth-child(4) {
-    width: 95px
+    width: 100px
 }
 
 .roomlist-view>.dialog>.splitter>.list td,
