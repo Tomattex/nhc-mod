@@ -1,0 +1,341 @@
+/* Create room dialog (CreateRoom.jsx), its script panel and the room location map */
+.create-room-view>.dialog.create-room-dialog {
+    max-width: 400px;
+    max-height: calc(100vh - 20px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .5)
+}
+
+/* Script mode: the editor opens at the side */
+.create-room-view>.dialog.create-room-dialog.with-script {
+    max-width: min(1100px, calc(100vw - 20px));
+    height: min(680px, calc(100vh - 20px))
+}
+
+.create-room-dialog .create-room-body {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 12px
+}
+
+.create-room-dialog .create-room-form {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    overflow-y: auto;
+    scrollbar-width: thin
+}
+
+.create-room-dialog.with-script .create-room-form {
+    flex: 0 0 360px
+}
+
+.create-room-dialog .create-room-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: none
+}
+
+/* Script mode greys the form out: it is not used */
+.create-room-dialog .create-room-fields:disabled {
+    opacity: .45;
+    pointer-events: none
+}
+
+.create-room-dialog .create-room-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px
+}
+
+.create-room-dialog h2 {
+    margin: 6px 0 0;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    opacity: .6
+}
+
+.create-room-dialog .label-input>label {
+    flex: 0 0 120px
+}
+
+.create-room-dialog .label-input input,
+.create-room-dialog .label-input select {
+    height: 24px
+}
+
+.create-room-dialog .label-input.invalid {
+    box-shadow: inset 0 0 0 2px var(--btn-danger)
+}
+
+.create-room-dialog .create-room-hint,
+.map-picker-view .create-room-hint {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4em;
+    color: var(--text-secondary)
+}
+
+.create-room-dialog .create-room-error {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4em;
+    color: var(--btn-danger-hover)
+}
+
+.create-room-dialog .create-room-error a {
+    color: var(--text-link)
+}
+
+.create-room-dialog .create-room-note {
+    margin: 0;
+    padding: 6px 8px;
+    border-radius: 5px;
+    font-size: 12px;
+    line-height: 1.4em;
+    background-color: var(--bg-secondary)
+}
+
+.create-room-dialog .create-room-note i {
+    margin-right: 4px;
+    color: var(--text-admin)
+}
+
+/* Two buttons where one is chosen (Form / Script, Automatic / Custom), like the settings tabs */
+.create-room-dialog .create-room-choice {
+    display: flex;
+    gap: 2px
+}
+
+.create-room-dialog .create-room-choice button {
+    flex: 1;
+    border-radius: 0
+}
+
+.create-room-dialog .create-room-choice button:first-child {
+    border-radius: 5px 0 0 5px
+}
+
+.create-room-dialog .create-room-choice button:last-child {
+    border-radius: 0 5px 5px 0
+}
+
+.create-room-dialog .create-room-choice button.active {
+    background-color: var(--btn-primary-hover);
+    box-shadow: inset 0 -3px 0 var(--border-accent)
+}
+
+/* Toggle.jsx, as in the settings window */
+.create-room-dialog .toggle {
+    line-height: 25px;
+    padding: 0 5px;
+    border-radius: 5px;
+    cursor: default
+}
+
+.create-room-dialog .toggle i {
+    margin-right: 5px
+}
+
+.create-room-dialog .toggle:hover {
+    background-color: var(--bg-hover)
+}
+
+.create-room-dialog .create-room-auto-geo {
+    display: flex;
+    align-items: center;
+    gap: 6px
+}
+
+.create-room-dialog .create-room-geo {
+    display: flex;
+    gap: 6px;
+    align-items: stretch
+}
+
+.create-room-dialog .create-room-geo .label-input {
+    flex: 1 1 0;
+    min-width: 0
+}
+
+.create-room-dialog .create-room-geo .label-input>label {
+    flex: 0 0 auto
+}
+
+.create-room-dialog .create-room-map-btn {
+    flex: 0 0 auto;
+    padding: 0 10px;
+    font-size: 18px
+}
+
+.create-room-dialog .create-room-flag {
+    align-items: center
+}
+
+.create-room-dialog .create-room-flag .flagico {
+    flex: 0 0 auto;
+    margin-right: 6px
+}
+
+.create-room-dialog .create-room-actions {
+    margin-top: auto;
+    padding-top: 6px
+}
+
+/* Script panel */
+.create-room-dialog .create-room-script {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-left: 12px;
+    border-left: 1px solid var(--bg-hover)
+}
+
+.create-room-dialog .create-room-script h2 {
+    margin-top: 0
+}
+
+.create-room-dialog .create-room-script-editor {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 160px;
+    border: 1px solid var(--bg-secondary);
+    border-radius: 5px;
+    background-color: var(--bg-secondary);
+    overflow: hidden
+}
+
+.create-room-dialog .create-room-script-editor:focus-within {
+    border-color: var(--border-input-focus)
+}
+
+.create-room-dialog .create-room-script-gutter,
+.create-room-dialog .create-room-script-editor textarea {
+    font-family: Consolas, "Liberation Mono", Menlo, "Courier New", monospace;
+    font-size: 13px;
+    line-height: 18px;
+    padding-top: 6px;
+    padding-bottom: 6px
+}
+
+.create-room-dialog .create-room-script-gutter {
+    flex: 0 0 auto;
+    min-width: 2ch;
+    margin: 0;
+    padding-left: 8px;
+    padding-right: 8px;
+    overflow: hidden;
+    border-right: 1px solid var(--bg-hover);
+    color: var(--text-muted);
+    text-align: right;
+    -webkit-user-select: none;
+    user-select: none
+}
+
+.create-room-dialog .create-room-script-editor textarea {
+    flex: 1 1 auto;
+    min-width: 0;
+    box-sizing: border-box;
+    padding-left: 8px;
+    padding-right: 8px;
+    border: none;
+    outline: none;
+    resize: none;
+    background: none;
+    color: var(--text-primary);
+    white-space: pre;
+    overflow: auto;
+    tab-size: 2;
+    scrollbar-width: thin
+}
+
+.create-room-dialog .create-room-script-editor textarea::placeholder {
+    color: var(--text-muted)
+}
+
+.create-room-dialog .create-room-script-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: 12px;
+    color: var(--text-secondary)
+}
+
+.create-room-dialog .create-room-script-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px
+}
+
+.create-room-dialog .create-room-script-buttons>* {
+    flex: 1
+}
+
+/* Narrow windows: the script goes under the form */
+@media (max-width: 760px) {
+    .create-room-dialog.with-script .create-room-body {
+        flex-direction: column;
+        overflow-y: auto
+    }
+
+    .create-room-dialog.with-script .create-room-form {
+        flex: 0 0 auto;
+        overflow: visible
+    }
+
+    .create-room-dialog .create-room-script {
+        padding-left: 0;
+        border-left: none;
+        min-height: 360px
+    }
+}
+
+.create-room-failed {
+    max-width: 400px
+}
+
+/* Room location map (MapPicker.jsx) */
+.map-picker-view {
+    width: 760px;
+    max-width: calc(100vw - 20px);
+    max-height: calc(100vh - 20px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .5)
+}
+
+.map-picker-view .map-picker-canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    max-height: calc(100vh - 220px);
+    border-radius: 5px;
+    cursor: crosshair;
+    touch-action: none;
+    outline: none
+}
+
+.map-picker-view .map-picker-info {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--text-secondary)
+}
+
+.map-picker-view .map-picker-hover {
+    font-family: Consolas, "Liberation Mono", Menlo, "Courier New", monospace;
+    font-size: 12px
+}
+
+.map-picker-view .map-picker-buttons>button:nth-child(-n+2) {
+    flex: 0 0 40px
+}

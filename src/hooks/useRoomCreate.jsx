@@ -11,7 +11,10 @@ export default function useRoomCreate() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const createRoom = async ({ name, password = null, maxPlayerCount = 10, storage, showInRoomList = true, token = null, onOpen, onError, onClose } = {}) => {
+  // geo: where the room shows in the room list ({ lat, lon, flag }; without it, storage.geo's).
+  // extraPlugins: plugin instances added to the player's own (a room script's, see
+  // features/rooms/create/headlessScript.js).
+  const createRoom = async ({ name, password = null, maxPlayerCount = 10, storage, showInRoomList = true, token = null, geo = null, extraPlugins = [], onOpen, onError, onClose } = {}) => {
     setLoading(true);
     setError(null);
 
@@ -24,10 +27,11 @@ export default function useRoomCreate() {
         showInRoomList: !!showInRoomList,
         maxPlayerCount: Number(maxPlayerCount),
         token,
+        ...(geo ? { geo } : {}),
       }, {
         storage,
         renderer: null,
-        plugins,
+        plugins: [...plugins, ...extraPlugins],
         libraries,
         onOpen: (room) => {
           roomRef.current = room;

@@ -123,6 +123,19 @@ export default {
     // ---- end rooms ----
 
     // ---- create-room (2026-12 patch list) ----
+    // Create room dialog (src/features/rooms/CreateRoom.jsx), as the player left it last time.
+    // name: "" = "<nick>'s room"; geoMode: "auto" (the player's own location) or "custom" (geo:
+    // { lat, lon, flag }, null until chosen); mode: "form" or "script" (a Headless API script,
+    // see src/features/rooms/create/headlessScript.js). The password is not kept.
+    createRoom: {
+      name: "",
+      maxPlayers: 10,
+      showInRoomList: true,
+      geoMode: "auto",
+      geo: { lat: null, lon: null, flag: "" },
+      mode: "form",
+      script: "",
+    },
 
     // ---- end create-room ----
 
