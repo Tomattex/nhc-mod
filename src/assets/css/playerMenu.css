@@ -1,0 +1,53 @@
+/* Player menu (right click on a player in the room view) */
+.player-menu-view {
+    min-width: 220px;
+    max-width: calc(100vw - 20px)
+}
+
+.player-menu-view>h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap
+}
+
+.player-menu-view>button:not(:last-child) {
+    margin-bottom: 6px
+}
+
+.player-menu-view>button i {
+    margin-right: 4px
+}
+
+.player-menu-view .player-menu-muted {
+    margin-left: 8px;
+    font-size: 16px;
+    color: var(--text-muted)
+}
+
+/* Room view: players in each team and in the room */
+.room-view>.container>h1 .room-player-count {
+    margin-left: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-secondary)
+}
+
+.room-view .player-list-view .buttons .team-count {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    margin: 0 6px;
+    padding: 0 4px;
+    border-radius: 5px;
+    background-color: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-weight: 700;
+    font-size: 13px
+}
+
+.room-view .player-list-item .muted-icon {
+    margin: 0 4px;
+    color: var(--text-muted);
+    font-size: 13px
+}

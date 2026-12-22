@@ -1,4 +1,8 @@
-import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { isMutedRow } from '../playerChat.js';
+
+const noMutes = () => null;
+const subscribeNothing = () => () => {};
 
 const MIN_CHAT_HEIGHT = 33;
 const MAX_CHAT_HEIGHT = 400;
@@ -23,7 +27,13 @@ export default React.memo(function ChatBox({
   const startHeightRef = useRef(0);
   const chatRef = useRef(chat);
   const setPlayerFieldRef = useRef(setPlayerField);
-  const chatRows = useSyncExternalStore(session.subscribe, session.getSnapshot);
+  const allRows = useSyncExternalStore(session.subscribe, session.getSnapshot);
+  // Messages of players muted from the player menu are hidden (and shown again when unmuted).
+  const mutes = useSyncExternalStore(session.mutes?.subscribe ?? subscribeNothing, session.mutes?.getSnapshot ?? noMutes);
+  const chatRows = useMemo(
+    () => (mutes?.size ? allRows.filter((row) => !isMutedRow(mutes, row)) : allRows),
+    [allRows, mutes],
+  );
   const logRef = useRef(null);
   // Whether the log follows new rows. Only the user scrolling up turns it off.
   const stickToBottomRef = useRef(true);

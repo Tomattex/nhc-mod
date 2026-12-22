@@ -1,5 +1,7 @@
 import AdminPopup from "./popups/AdminPopup";
 import React, { useRef, useState } from "react";
+import { t, useT } from "../../../i18n/index.js";
+import { isMutedIn } from "../playerChat.js";
 
 // Team of the player list an element is in: 1 red, 2 blue, 0 spectators, null outside the lists.
 function teamAt(element) {
@@ -16,7 +18,10 @@ const MOVE_TOLERANCE = 10; // px a finger may move and still count as a tap or a
 
 // Mouse: right click opens the player's menu; admins drag players to another team (HTML drag and drop).
 // Touch, where neither exists: a tap opens the menu; admins hold a player, then drag it.
-function PlayerListView({ players, teamId, teamClass, joinLabel, showReset, isAdmin, gameStarted, teamsLocked, room, showPopup }) {
+// session, mutes, onMention (optional): the room's chat session, its muted players and the chat
+// mention, for the player menu; a muted player shows an icon.
+function PlayerListView({ players, teamId, teamClass, joinLabel, showReset, isAdmin, gameStarted, teamsLocked, room, showPopup, session, mutes, onMention }) {
+  useT();
   const teamPlayers = players.filter(p => p.team.id === teamId);
   const touchRef = useRef(null); // { id, pointerId, x, y, timer, moved, held }
   const [dragging, setDragging] = useState(null); // { id, name, x, y } while a finger drags a player
@@ -26,7 +31,8 @@ function PlayerListView({ players, teamId, teamClass, joinLabel, showReset, isAd
 
   const openMenu = (playerId) => {
     const clickedPlayer = room.getPlayer(playerId)
-    showPopup({component: AdminPopup, props: {room: room, player: room.currentPlayer, clickedPlayer: clickedPlayer, showPopup: showPopup}})
+    if (!clickedPlayer) return
+    showPopup({component: AdminPopup, props: {room: room, player: room.currentPlayer, clickedPlayer: clickedPlayer, showPopup: showPopup, session, onMention}})
   }
 
   const dragStart = (e, playerId) => {
@@ -95,6 +101,7 @@ function PlayerListView({ players, teamId, teamClass, joinLabel, showReset, isAd
         >
           {joinLabel}
         </button>
+        <span className="team-count" data-hook="team-count" title={t("Players in this team")}>{teamPlayers.length}</span>
         {showReset && (
           <button
             data-hook="reset-btn"
@@ -119,6 +126,7 @@ function PlayerListView({ players, teamId, teamClass, joinLabel, showReset, isAd
           >
             <div data-hook="flag" className={`flagico f-${p.flag}`}></div>
             <div data-hook="name">{p.name}</div>
+            {isMutedIn(mutes, p) && <i className="icon-volume-off muted-icon" title={t("Muted")} />}
             <div data-hook="ping">{p.ping}</div>
           </div>
         ))}

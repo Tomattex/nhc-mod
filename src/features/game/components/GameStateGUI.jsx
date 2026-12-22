@@ -10,7 +10,8 @@ const classes = (...names) => names.filter(Boolean).join(" ");
 
 // The top bar: scoreboard and timer, placed as the HUD layout says (hudLayout.js). Also drawn by
 // HudLayoutEditor, which passes elementProps(id) to make them draggable.
-// The timer's className must not change once mounted: GameStateGUI toggles "time-warn" on it.
+// The timer's className must not change once mounted: GameStateGUI toggles "time-warn" and
+// "blink" on it.
 export function HudBar({ hud, red, blue, overtime, m1, m2, s1, s2, timerRef, elementProps = noElementProps }) {
   const barRef = useRef(null);
   const placement = useMemo(() => hudBarPlacement(hud), [hud]);
@@ -64,7 +65,6 @@ export default function GameStateGUI({ roomRef, layout }) {
   const savedLayout = useMemo(() => resolveHudLayout(player.hud, player.renderer), [player.hud, player.renderer]);
   const hud = layout ?? preview ?? savedLayout;
   const [roomScore, setRoomScore] = useState({ red: 0, blue: 0 });
-  const [timeWarn, setTimeWarn] = useState(false);
   const [overtime, setOvertime] = useState(false);
   const [m1, setM1] = useState("0");
   const [m2, setM2] = useState("0");
@@ -89,15 +89,16 @@ export default function GameStateGUI({ roomRef, layout }) {
       const totalGameTime = 60 * gameState.timeLimit;
       const elapsedGameTime = gameState.timeElapsed | 0;
       const s = elapsedGameTime % 60, m = (elapsedGameTime / 60) | 0;
+      // Last 30 seconds: the timer blinks red. It is a class switched on and off by this poll, not
+      // a CSS animation: an endless animation over the game canvas made the game stutter.
       if (elapsedGameTime < totalGameTime && elapsedGameTime > totalGameTime - 30) {
         if (!oldGUIValues.timeWarningActive) {
-          //setTimeWarn(true); oldGUIValues.timeWarningActive = true;
           timerView.current.classList.add("time-warn");
           oldGUIValues.timeWarningActive = true;
         }
+        timerView.current.classList.toggle("blink");
       } else if (oldGUIValues.timeWarningActive) {
-        //setTimeWarn(false); oldGUIValues.timeWarningActive = false;
-        timerView.current.classList.remove("time-warn");
+        timerView.current.classList.remove("time-warn", "blink");
         oldGUIValues.timeWarningActive = false;
       }
       if (totalGameTime !== 0 && elapsedGameTime > totalGameTime) {

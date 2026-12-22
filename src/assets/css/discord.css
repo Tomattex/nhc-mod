@@ -1,0 +1,115 @@
+/* Settings > Discord (src/components/settingsTabs/DiscordContent.jsx) */
+.discord-tab .discord-note,
+.discord-tab .discord-help {
+    font-size: 12px;
+    color: var(--text-secondary)
+}
+
+.discord-tab .discord-help {
+    margin-top: 3px;
+    padding: 0 4px
+}
+
+.discord-tab .discord-group-title {
+    margin-top: 8px;
+    font-weight: bold;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    opacity: .6
+}
+
+.discord-tab .discord-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    padding: 6px 8px;
+    border-radius: 5px;
+    background-color: var(--bg-secondary);
+    font-size: 13px;
+    color: var(--text-secondary)
+}
+
+.discord-tab .discord-status.connected i {
+    color: var(--text-notice)
+}
+
+.discord-tab .discord-status.not-found i,
+.discord-tab .discord-status.invalid-id i,
+.discord-tab .discord-status.error i,
+.discord-tab .discord-status .discord-error {
+    color: var(--text-admin)
+}
+
+.discord-tab .discord-status .discord-error {
+    flex-basis: 100%
+}
+
+.discord-tab .discord-text .label-input label {
+    flex: 0 0 140px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
+.discord-tab .discord-text .label-input input {
+    min-width: 0
+}
+
+/* Roughly how a Discord profile shows the activity */
+.discord-tab .discord-preview {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px;
+    border-radius: 5px;
+    background-color: var(--bg-secondary);
+    font-size: 13px;
+    line-height: 18px
+}
+
+.discord-tab .discord-preview-image {
+    flex: 0 0 60px;
+    height: 60px;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--bg-hover);
+    font-size: 24px;
+    color: var(--text-muted)
+}
+
+.discord-tab .discord-preview-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover
+}
+
+.discord-tab .discord-preview-text {
+    min-width: 0;
+    flex: 1;
+    color: var(--text-secondary)
+}
+
+.discord-tab .discord-preview-text>div {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap
+}
+
+.discord-tab .discord-preview-title {
+    font-weight: bold;
+    color: var(--text-primary)
+}
+
+.discord-tab .discord-preview-button {
+    margin-top: 6px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-align: center;
+    background-color: var(--bg-hover);
+    color: var(--text-primary)
+}

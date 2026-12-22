@@ -34,9 +34,16 @@ import { getHudPreview, subscribeHudPreview } from "./hudPreview.js";
 import { t, useT } from "../../i18n/index.js";
 import { useClips } from "../clips/useClips.js";
 import { keyLabel } from "../plugins/keyNames.js";
+import { insertMention, roomPlayerLimit } from "./playerChat.js";
+import { describeRoom } from "../discord/activity.js";
+import { setRoomPresence } from "../discord/discordPresence.js";
 
-export default function Game({ roomRef, usingCustomAPI }) {
+// roomInfo (optional): what the client knew about the room before entering it, which a joined
+// player can't ask the room: { id, name, maxPlayers, password (bool), flag }, any of them missing.
+export default function Game({ roomRef, usingCustomAPI, roomInfo }) {
   useT();
+  const roomInfoRef = useRef(roomInfo);
+  roomInfoRef.current = roomInfo;
   const API = useMemo(()=>(usingCustomAPI || window.API), [usingCustomAPI]);
   const session = useMemo(() => getRoomSession(roomRef.current, API), [roomRef, API]);
   const { player, setPlayerField } = usePlayerData();
@@ -558,6 +565,8 @@ export default function Game({ roomRef, usingCustomAPI }) {
       onAfterPlayerTeamChange: updatePlayers,
       onAfterAutoTeams: updatePlayers,
       onAfterPlayerChat: (id, message) => {
+        // Players muted from the player menu make no sound either.
+        if (session.mutes.isMuted(room.getPlayer(id) ?? { id })) return;
         play(chatMessageSound(message, room.currentPlayer?.name, id === room.currentPlayerId));
       },
       onAfterPlayerJoin: () => {
@@ -591,6 +600,41 @@ export default function Game({ roomRef, usingCustomAPI }) {
   }, [session, roomRef]);
 
   useEffect(() => session.subscribe(handleActivity), [session, handleActivity]);
+
+  // Discord presence: what it tells about this room, kept up to date (see features/discord).
+  useEffect(() => {
+    const room = roomRef.current;
+    if (!room) return undefined;
+    const joinedAt = Date.now();
+    const publish = () => setRoomPresence(describeRoom(room, roomInfoRef.current, joinedAt));
+    publish();
+    const unsubscribe = session.subscribeEvents({
+      onAfterPlayerJoin: publish,
+      onAfterPlayerLeave: publish,
+      onAfterPlayerTeamChange: publish,
+      onAfterAutoTeams: publish,
+      onAfterTeamGoal: publish,
+      onAfterGameStart: publish,
+      onAfterGameStop: publish,
+    });
+    // What no event tells (the link the host gets a moment after creating the room...).
+    const timer = setInterval(publish, 5000);
+    return () => {
+      unsubscribe();
+      clearInterval(timer);
+      setRoomPresence(null);
+    };
+  }, [roomRef, session]);
+
+  // Player menu > Mention: writes "@name " in the chat input where the cursor is, without sending it.
+  const mentionPlayer = useCallback((name) => {
+    const input = chatInput.current;
+    if (!input) return;
+    const { value, cursor } = insertMention(input.value, input.selectionStart, input.selectionEnd, name, input.maxLength > 0 ? input.maxLength : Infinity);
+    input.value = value;
+    input.focus();
+    input.setSelectionRange(cursor, cursor);
+  }, []);
 
   // The chat stays visible while typing in it (also when opened with the touch "Chat" button),
   // and starts the auto-hide countdown again once the input loses focus.
@@ -736,6 +780,9 @@ export default function Game({ roomRef, usingCustomAPI }) {
             handleKits={handleKits}
             players={players}
             setPopup={setPopup}
+            maxPlayers={roomPlayerLimit(roomRef.current, roomInfo)}
+            session={session}
+            onMention={mentionPlayer}
           />
         ) : null}
       </div>
