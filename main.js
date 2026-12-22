@@ -1,7 +1,30 @@
 /* eslint-disable no-undef */
+const path = require("path");
 const WebSocket = require("ws");
 const initAPI = require("node-haxball");
 const Updater = require("./updater/updater.js").default || require("./updater/updater.js");
+const { createDebugSession } = require("./debug/debugSession.js");
+
+// The log and crash reports (debug/debugSession.js), started before anything else so they also
+// see the update check. In <user data>/Debug; the window gets it as window.nhcDebug.
+let debugSession = null;
+try {
+  debugSession = createDebugSession({
+    userDataDir: path.dirname(nw.App.dataPath),
+    appVersion: nw.App.manifest.version,
+    argv: nw.App.argv,
+  });
+  debugSession.attachProcess(process);
+  debugSession.attachWindow(window);
+} catch (e) {
+  console.error("Could not start the debug log:", e);
+}
+
+// nw.App.quit() closes no window, so the run is marked as ended normally first.
+function quitApp(reason) {
+  debugSession?.markClean(reason);
+  nw.App.quit();
+}
 
 const isDev = nw.App.argv.includes("development");
 const openPath = isDev ? "http://localhost:5173" : "dist/index.html";
@@ -16,8 +39,20 @@ if (isDev) {
 }
 
 function openMainWindow() {
+  debugSession?.info("app", `Opening the main window (${openPath})`);
   nw.Window.open(openPath, {}, function(win) {
     const w = win.window;
+    if (debugSession) {
+      // Before initAPI: node-haxball logs through this window's console.
+      w.nhcDebug = debugSession;
+      debugSession.attachWindow(w);
+      // Not win.on("close"): with a close listener NW.js waits for this page to answer, and a
+      // frozen window could not be closed any more. The page goes away only when closed.
+      w.addEventListener("pagehide", () => debugSession.markClean("the window was closed"));
+      for (const event of ["minimize", "restore", "maximize", "enter-fullscreen", "leave-fullscreen"]) {
+        win.on(event, () => debugSession.info("window", event));
+      }
+    }
     const API = initAPI({
       RTCPeerConnection: w.RTCPeerConnection,
       RTCIceCandidate: w.RTCIceCandidate,
@@ -49,12 +84,21 @@ function showUpdatePrompt(remoteManifest) {
     show: true,
     position: 'center'
   }, function (promptWin) {
+    // Closed without an answer, no window is left and the app ends.
+    let answered = false;
+    promptWin.window.addEventListener('pagehide', () => {
+      if (!answered) debugSession?.markClean("the update window was closed");
+    });
     promptWin.on('loaded', () => {
       promptWin.window.onAccept = function () {
+        answered = true;
+        debugSession?.info("update", "Update accepted");
         showUpdateProgress(remoteManifest);
         promptWin.close();
       };
       promptWin.window.onDecline = function () {
+        answered = true;
+        debugSession?.info("update", "Update declined");
         openMainWindow();
         promptWin.close();
       };
@@ -71,6 +115,9 @@ function showUpdateProgress(remoteManifest) {
     frame: true,
     position: 'center'
   }, async function (progressWin) {
+    progressWin.window.addEventListener('pagehide', () => {
+      debugSession?.markClean("the update window was closed");
+    });
     progressWin.on('loaded', async function () {
       const w = progressWin.window;
       let downloading = true;
@@ -94,7 +141,7 @@ function showUpdateProgress(remoteManifest) {
             w.setError(`Could not launch update: ${runErr.message}`);
             return;
           }
-          nw.App.quit();
+          quitApp("closed to install the update");
         });
 
       } catch (err) {
@@ -123,7 +170,7 @@ if (updateInstallArg) {
         openMainWindow();
         return;
       }
-      nw.App.quit();
+      quitApp("the installed update was started");
     });
   });
 } else {
@@ -134,6 +181,7 @@ if (updateInstallArg) {
       return;
     }
     if (newerVersionExists) {
+      debugSession?.info("update", `Version ${remoteManifest.version} is available`);
       showUpdatePrompt(remoteManifest);
     } else {
       openMainWindow();

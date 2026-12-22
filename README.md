@@ -26,7 +26,8 @@ A custom desktop client for [HaxBall](https://www.haxball.com/) built with React
 - **Create Room** — Clear sections, automatic or custom location (latitude, longitude and flag, or pick it on a world map), and rooms created from a HaxBall Headless API script (`HBInit`) written, imported or exported in a side editor
 - **Player Menu** — Right click a player to mute them (their messages are hidden until you unmute them) or mention them (`@name` in your chat box), besides the admin options; team and room player counts (`7/12`) in the room view
 - **Discord Rich Presence** — Show the room you're in, the players, the score and the time played on your Discord profile, with your own images and texts and an optional Join button (**Settings → Discord**; needs an Application ID from discord.com/developers)
-- **Bigger Settings** — Sections in a sidebar: Account, Display, Game view, Chat & interface, Sound, Controls, Clips, Appearance, Plugins and Discord
+- **Bigger Settings** — Sections in a sidebar: Account, Display, Game view, Chat & interface, Sound, Controls, Clips, Appearance, Plugins, Discord and Debug
+- **Logs, Crash Reports and Debug Mode** — Every run is logged to a file; when the client crashes, the next start says so and keeps a report with the log, the system and Chromium's crash dump; a debug mode logs everything and shows errors on screen; **Save debug report** makes a .zip to send (**Settings → Debug**, see [Logs, crash reports and debug mode](#logs-crash-reports-and-debug-mode))
 - **High-Performance Rendering (WebGPU)** — 
 The client includes a custom PIXI.js renderer that supports both WebGL and the newer **WebGPU** API. WebGPU can offer significantly better performance and lower CPU usage on supported hardware.
 
@@ -120,7 +121,8 @@ In-app updates: on start the Android app reads the release manifest (`manifestUr
 
 ```
 node-haxball-client/
-├── main.js                    # NW.js entry point (loads API, opens window)
+├── main.js                    # NW.js entry point (loads API, starts the debug log, opens window)
+├── debug/                     # Log files, crash reports and crash dump reading (runs in main.js)
 ├── index.html                 # HTML shell
 ├── vite.config.js             # Vite configuration
 ├── package.json               # Dependencies, scripts, NW.js config
@@ -208,6 +210,24 @@ Theme files are stored as JSON in the `themes/` directory next to the executable
 ```
 
 See `src/themes/themes.js` for the full list of available CSS variables.
+
+### Logs, crash reports and debug mode
+
+Everything is in **Settings → Debug** (the **Open folder** button opens it). On Windows the folder is `%LOCALAPPDATA%\node-haxball-client\User Data\Debug` (Linux: `~/.config/node-haxball-client/Debug`), useful when the client does not even open:
+
+- `logs/` — one `.log` per run (the last 15): versions, Windows, CPU, RAM, GPU, the pages visited, rooms joined, created and left (and why they closed), the game renderer (WebGPU or WebGL and its adapter), GPU contexts lost, freezes of 3 seconds or more, warnings and every uncaught error with its stack. Without debug mode, from "info" up.
+- `crashes/<date>/` — one folder per crash (the last 10): `report.txt` (what happened, the system, the screen and room, the relevant settings and the last 300 log lines), `log.txt` (the whole run) and the `.dmp` crash dumps Chromium wrote.
+- `reports/` — the `.zip` files made by **Save debug report**: the system, the last 5 logs and every crash report. This is what to send.
+
+What is reported:
+
+- **The client closed** (a native crash: the window closes at once). Chromium writes a crash dump; at the next start the client finds that the last run did not end normally, saves its report with that dump and says so. The report already reads the dump: which process crashed (renderer, gpu-process, browser...), the exception and the DLL it happened in, e.g. `renderer process: access violation (0xC0000005) in nvwgf2umx.dll 31.0.15.5222 +0x5F3A2` (an NVIDIA driver). A run killed from the Task Manager or cut by a shutdown leaves a report too (no dump), shown only in debug mode.
+- **A part of the client crashed** (the GPU process, usually, and the client went on): its dump is found within 30 seconds and reported the same way.
+- **The interface crashed** (an error while drawing the menus): a crash screen with the error replaces the blank window, with **Back to the start**, and its report is saved.
+
+**Debug mode** (**Settings → Debug**, or start the client with `--debug`): also logs what the client, the game and plugins print with `console.log`, memory use every minute and room connection steps; shows every error in a corner of the screen; and adds **Test the crash screen** and **Crash the client** to check on a computer that crashes are caught (the second closes the client as a real crash would; open it again to see the report). **Open DevTools** shows up in SDK builds.
+
+For the full stack of a crash dump, open the `.dmp` in WinDbg (or Visual Studio) with the NW.js symbols of the same version: `https://dl.nwjs.io/v0.110.1/nwjs-symbol-v0.110.1-win-x64.7z` (`nwjs-sdk-symbol-...` for SDK builds). Function names in the JavaScript stacks survive the build (`esbuild.keepNames` in `vite.config.js`), and the app's files show as `app:/dist/assets/...`.
 
 ### Plugins
 

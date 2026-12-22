@@ -1,4 +1,5 @@
 import { defaultHudLayout, hudAnchorPoint } from "./hudLayout.js";
+import { watchGameRenderer } from "../debug/rendererWatch.js";
 
 export default function(API, params){
   const { OperationType, VariableType, ConnectionState, AllowFlags, Direction, CollisionFlags, CameraFollow, BackgroundType, GamePlayState, BanEntryType, Callback, Utils, Room, Replay, Query, Library, RoomConfig, Plugin, Renderer, Errors, Language, EventFactory, Impl } = API;
@@ -2091,6 +2092,7 @@ export default function(API, params){
         rendererObj = new PIXI.WebGLRenderer();
         await rendererObj.init(rendererOptions);
       }
+      watchGameRenderer(rendererObj, wantsWebGPU);
 
       _regenerateNecessaryObjects();
     }

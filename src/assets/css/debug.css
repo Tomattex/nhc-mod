@@ -1,0 +1,242 @@
+/* The log and crash reports (src/features/debug, src/components/settingsTabs/DebugContent.jsx) */
+
+/* Debug mode: the errors, in a corner, over everything */
+.debug-toasts {
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    z-index: 3000;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: min(460px, calc(100vw - 24px));
+    pointer-events: none
+}
+
+.debug-toast {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 4px;
+    border-left: 3px solid var(--btn-danger);
+    background-color: rgba(var(--bg-primary-rgb), .95);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+    font-size: 12px;
+    line-height: 1.3;
+    cursor: pointer;
+    pointer-events: auto
+}
+
+.debug-toast-source {
+    flex: none;
+    color: var(--btn-danger-hover);
+    font-weight: bold;
+    text-transform: uppercase;
+    font-size: 10px;
+    letter-spacing: .5px
+}
+
+.debug-toast-message {
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden
+}
+
+.debug-toast-count {
+    flex: none;
+    color: var(--text-muted)
+}
+
+/* The interface crashed: instead of a blank window */
+.debug-crash-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 4000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    background: var(--bg-body-color, #939e7f) var(--bg-body-image) center / var(--bg-body-size, cover) var(--bg-body-repeat, no-repeat)
+}
+
+.debug-crash-screen .dialog {
+    width: min(640px, 100%);
+    max-height: 100%
+}
+
+.debug-crash-screen p,
+.debug-crash-notice p {
+    line-height: 1.4
+}
+
+.debug-crash-error,
+.debug-crash-title {
+    margin: 8px 0;
+    padding: 8px 10px;
+    border-radius: 4px;
+    background-color: var(--bg-secondary);
+    font-family: monospace;
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow: auto;
+    max-height: 40vh;
+    color: var(--text-secondary)
+}
+
+.debug-crash-notice {
+    max-width: min(560px, calc(100vw - 40px))
+}
+
+.debug-crash-title {
+    max-height: 160px
+}
+
+.debug-path {
+    font-family: monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    overflow-wrap: anywhere
+}
+
+.debug-error {
+    color: var(--btn-danger-hover)
+}
+
+.debug-saved {
+    color: var(--text-notice);
+    overflow-wrap: anywhere
+}
+
+/* Settings > Debug */
+.debug-tab .debug-path {
+    margin-top: 4px;
+    padding: 5px 8px;
+    border-radius: 4px;
+    background-color: var(--bg-secondary)
+}
+
+.debug-tab .debug-actions,
+.debug-tab .debug-log-tools {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px
+}
+
+.debug-tab .debug-log-tools .settings-hint {
+    flex: 1
+}
+
+.debug-tab .debug-crashes {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 4px
+}
+
+.debug-tab .debug-crash {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background-color: var(--bg-secondary);
+    font-size: 12px
+}
+
+.debug-tab .debug-crash .when {
+    flex: none;
+    color: var(--text-muted);
+    font-family: monospace
+}
+
+.debug-tab .debug-crash .what {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
+.debug-tab .debug-crash-actions {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: 4px
+}
+
+.debug-tab .debug-log {
+    display: block;
+    margin-top: 6px;
+    height: 260px;
+    overflow: auto;
+    padding: 6px 8px;
+    border-radius: 4px;
+    background-color: var(--bg-secondary);
+    font-family: monospace;
+    font-size: 11px;
+    line-height: 1.45;
+    user-select: text
+}
+
+.debug-tab .debug-log-empty {
+    color: var(--text-muted)
+}
+
+.debug-tab .debug-log-line {
+    display: flex;
+    flex-direction: row;
+    gap: 8px;
+    padding: 0;
+    background: none;
+    border-radius: 0;
+    color: var(--text-secondary)
+}
+
+.debug-tab .debug-log-line .time {
+    flex: none;
+    color: var(--text-muted)
+}
+
+.debug-tab .debug-log-line .source {
+    flex: none;
+    min-width: 52px;
+    color: var(--text-muted)
+}
+
+.debug-tab .debug-log-line .message {
+    flex: 1;
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere
+}
+
+.debug-tab .debug-log-line .detail {
+    display: block;
+    padding-left: 12px;
+    opacity: .75
+}
+
+.debug-tab .debug-log-line .count {
+    color: var(--text-muted)
+}
+
+.debug-tab .debug-log-line.debug {
+    opacity: .7
+}
+
+.debug-tab .debug-log-line.warn .message {
+    color: var(--text-admin)
+}
+
+.debug-tab .debug-log-line.error .message {
+    color: var(--team-red-text)
+}

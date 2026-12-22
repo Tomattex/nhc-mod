@@ -37,6 +37,7 @@ import { keyLabel } from "../plugins/keyNames.js";
 import { insertMention, roomPlayerLimit } from "./playerChat.js";
 import { describeRoom } from "../discord/activity.js";
 import { setRoomPresence } from "../discord/discordPresence.js";
+import { log } from "../debug/debugLog.js";
 
 // roomInfo (optional): what the client knew about the room before entering it, which a joined
 // player can't ask the room: { id, name, maxPlayers, password (bool), flag }, any of them missing.
@@ -527,6 +528,7 @@ export default function Game({ roomRef, usingCustomAPI, roomInfo }) {
     return () => {
       cancelled = true;
       API.Callback.remove('Wheel')
+      log.info("room", "Leaving the room");
       room.leave();
       uninstallExtrapolationCache?.();
       room.setRenderer(null);

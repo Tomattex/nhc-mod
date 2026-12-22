@@ -10,6 +10,7 @@ import MiscContent from "./settingsTabs/MiscContent.jsx";
 import ThemeContent from "./settingsTabs/ThemeContent.jsx";
 import PluginsContent from "./settingsTabs/PluginsContent.jsx";
 import DiscordContent from "./settingsTabs/DiscordContent.jsx";
+import DebugContent from "./settingsTabs/DebugContent.jsx";
 import { useCallback, useEffect, useRef } from "react";
 import ConfirmDialog from "./ConfirmDialog.jsx";
 import { t, useT } from "../i18n/index.js";
@@ -33,6 +34,7 @@ const GROUPS = [
     { id: "appearance", label: () => t("Appearance"), hint: () => t("Theme, background and custom CSS") },
     { id: "plugins", label: () => t("Plugins"), hint: () => t("Installed plugins and the catalog") },
     { id: "discord", label: () => t("Discord"), hint: () => t("What your Discord profile shows while you play") },
+    { id: "debug", label: () => t("Debug"), hint: () => t("Logs, crash reports and debug mode") },
   ] },
 ];
 const SECTIONS = GROUPS.flatMap((group) => group.sections);
@@ -129,6 +131,7 @@ function SettingsPopup({onClose, setCloseGuard, roomRef, initialSection /*Player
       case "appearance": return <ThemeContent setUnsavedGuard={setUnsavedGuard} />;
       case "plugins": return <PluginsContent {...props} />;
       case "discord": return <DiscordContent {...props} />;
+      case "debug": return <DebugContent />;
       default: return null;
     }
   };

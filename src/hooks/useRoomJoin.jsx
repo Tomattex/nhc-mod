@@ -4,6 +4,7 @@ import { getRoomSession } from '../features/game/roomSession.js';
 import { getCachedAddons, getRoomAddons } from '../features/plugins/addonStore.js';
 import { instantiateForRoom } from '../features/plugins/addons.js';
 import { createRetryLoop } from '../features/rooms/autoJoin.js';
+import { describeError, describeRoomReason, log, setRoomInfo } from '../features/debug/debugLog.js';
 const ConnectionStateMessages = {
   [-1]: 'Trying reverse connection...',
   [0]: 'Connecting to master...',
@@ -66,6 +67,7 @@ export default function useRoomJoin() {
     setConnInfo('');
     roomRef.current = null;
     const attemptId = attemptIdRef.current;
+    log.info("room", `Joining room ${id}${password ? " (with a password)" : ""}${retryWhenFull ? " (trying again while it is full)" : ""}`);
     let authObj = null;
     let authKey = null;
 
@@ -131,6 +133,8 @@ export default function useRoomJoin() {
               roomRef.current = room;
               cancelRef.current = null;
               setLoading(false);
+              log.info("room", `Joined "${room.name}"${retry ? ` after ${n} attempts` : ""}`);
+              setRoomInfo(room, "player");
               if (onOpen) onOpen(room);
             },
             preInit: (room) => {
@@ -154,6 +158,8 @@ export default function useRoomJoin() {
                 // not added any more
               }
               setLoading(false);
+              log.info("room", `Room closed: ${describeRoomReason(reason)}`);
+              setRoomInfo(null);
               if (reason && reason.code == MISSING_RECAPTCHA) {
                 if (recaptchaFn) recaptchaFn(reason);
               } else {
@@ -170,10 +176,12 @@ export default function useRoomJoin() {
                 // not added any more
               }
               setLoading(false);
+              log.error("room", "Room error", describeError(err));
               if (onError) onError(err);
             },
             onConnInfo: (state) => {
               if (!current()) return;
+              log.debug("room", `Connection: ${ConnectionStateMessages[state] ?? state}`);
               if (retry) retry.stage = ConnectionStateMessages[state];
               else setConnInfo((prev) => prev+"," + ConnectionStateMessages[state]);
             }
@@ -207,6 +215,7 @@ export default function useRoomJoin() {
     } catch (err) {
       cancelRef.current = null;
       setLoading(false);
+      log.error("room", "Could not join the room", describeError(err));
       if (onError) onError(err);
     }
   }

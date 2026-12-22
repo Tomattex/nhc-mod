@@ -13,6 +13,7 @@ import { setLanguage } from "./i18n/index.js";
 import ClientPluginsHost from "./features/plugins/ClientPluginsHost.jsx";
 import UpdateNotice from "./features/update/UpdateNotice.jsx";
 import DiscordPresenceHost from "./features/discord/DiscordPresenceHost.jsx";
+import DebugHost from "./features/debug/DebugHost.jsx";
 import { setFieldSettings } from "./features/game/fieldAssets.js";
 
 function App() {
@@ -50,6 +51,7 @@ useEffect(() => {
     <ClientPluginsHost />
     <UpdateNotice />
     <DiscordPresenceHost />
+    <DebugHost />
     <Routes>
       <Route path="/" element={<NameForm />} />
       <Route path="/RoomList" element={<RoomList />} />
