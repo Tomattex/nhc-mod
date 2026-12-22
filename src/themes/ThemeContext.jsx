@@ -2,6 +2,8 @@ import { createContext, useContext, useState, useEffect, useCallback, useMemo } 
 import { BUILTIN_THEMES, DEFAULT_THEME_ID } from './themes.js';
 import { expandThemeVariables } from './themeUtils.js';
 import { parseThemeFile, planThemeImport, uniqueThemeId } from './themeIds.js';
+import { backgroundVariables, themeBackground } from './themeBackground.js';
+import defaultBackgroundUrl from '../assets/images/bg.png';
 
 const ThemeContext = createContext(null);
 
@@ -11,14 +13,14 @@ function getThemesDir() {
   try {
     const path = window.require('path');
     let isDev = false;
-    try { isDev = window.nw.App.argv.includes('development'); } catch (e) { }
+    try { isDev = window.nw.App.argv.includes('development'); } catch { /* not NW.js */ }
     let processPath = '';
-    try { processPath = window.process.cwd(); } catch (e) { }
+    try { processPath = window.process.cwd(); } catch { /* no process */ }
     if (!isDev) {
-      try { processPath = path.dirname(window.process.execPath); } catch (e) { }
+      try { processPath = path.dirname(window.process.execPath); } catch { /* no process */ }
     }
     return path.join(processPath, 'themes');
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -31,7 +33,7 @@ function ensureThemesDir() {
       fs.mkdirSync(dir, { recursive: true });
     }
     return dir;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -69,7 +71,7 @@ function saveCustomThemeToDisk(theme) {
     const dir = ensureThemesDir();
     if (!dir) return false;
     const filename = theme.id.replace(/[^a-zA-Z0-9_-]/g, '_') + '.json';
-    const data = { id: theme.id, name: theme.name, variables: theme.variables };
+    const data = { id: theme.id, name: theme.name, variables: theme.variables, background: themeBackground(theme) };
     fs.writeFileSync(path.join(dir, filename), JSON.stringify(data, null, 2), 'utf8');
     return true;
   } catch (e) {
@@ -98,20 +100,41 @@ function deleteCustomThemeFromDisk(themeId) {
 
 // ── Apply theme to DOM ──
 
-function applyThemeToDOM(variables) {
+// Pictures from the computer are kept in the theme as data: URLs; the page gets a short blob: URL
+// for each (the last few are kept, so switching themes back and forth doesn't redo them).
+const blobUrls = new Map();
+function blobUrlFor(data) {
+  if (blobUrls.has(data)) return blobUrls.get(data);
+  let url = data;
+  try {
+    const [head, base64] = data.split(',');
+    const type = /^data:([^;]+)/.exec(head)?.[1] ?? 'image/png';
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    url = URL.createObjectURL(new Blob([bytes], { type }));
+  } catch (e) {
+    console.warn('Could not prepare the theme background', e);
+  }
+  blobUrls.set(data, url);
+  while (blobUrls.size > 3) {
+    const [oldData, oldUrl] = blobUrls.entries().next().value;
+    blobUrls.delete(oldData);
+    if (oldUrl.startsWith('blob:')) URL.revokeObjectURL(oldUrl);
+  }
+  return url;
+}
+
+// variables: the theme's colors; background: its page background (themeBackground.js).
+function applyThemeToDOM(variables, background) {
   const root = document.documentElement;
-  for (const [key, value] of Object.entries(variables)) {
+  const all = { ...variables, ...backgroundVariables(background, { defaultImageUrl: defaultBackgroundUrl, fileUrl: blobUrlFor }) };
+  for (const [key, value] of Object.entries(all)) {
     root.style.setProperty(key, value);
   }
 }
 
-function clearThemeFromDOM() {
-  const root = document.documentElement;
-  // Remove all custom properties set by themes
-  const allVarKeys = Object.keys(BUILTIN_THEMES.classic.variables);
-  for (const key of allVarKeys) {
-    root.style.removeProperty(key);
-  }
+function applyTheme(theme) {
+  const expanded = theme.builtIn ? theme.variables : expandThemeVariables(theme.variables);
+  applyThemeToDOM(expanded, themeBackground(theme));
 }
 
 // ── Provider ──
@@ -128,31 +151,23 @@ export function ThemeProvider({ children, initialThemeId }) {
 
   // Apply theme on mount and when active theme changes
   useEffect(() => {
-    const theme = allThemes[activeThemeId];
-    if (theme) {
-      const expanded = theme.builtIn ? theme.variables : expandThemeVariables(theme.variables);
-      applyThemeToDOM(expanded);
-    } else {
-      // Fallback to classic
-      applyThemeToDOM(BUILTIN_THEMES.classic.variables);
-    }
+    // Fallback to classic
+    applyTheme(allThemes[activeThemeId] ?? BUILTIN_THEMES.classic);
   }, [activeThemeId, allThemes]);
 
   const switchTheme = useCallback((themeId) => {
     setActiveThemeId(themeId);
   }, []);
 
-  const previewTheme = useCallback((variables) => {
+  // A theme being edited, shown before it is saved. background: its page background.
+  const previewTheme = useCallback((variables, background) => {
     const expanded = expandThemeVariables(variables);
-    applyThemeToDOM(expanded);
+    applyThemeToDOM(expanded, background ?? themeBackground({ variables }));
   }, []);
 
   const cancelPreview = useCallback(() => {
     const theme = allThemes[activeThemeId];
-    if (theme) {
-      const expanded = theme.builtIn ? theme.variables : expandThemeVariables(theme.variables);
-      applyThemeToDOM(expanded);
-    }
+    if (theme) applyTheme(theme);
   }, [activeThemeId, allThemes]);
 
   // Without an id (a new theme) a free one is generated, so it never replaces another theme.
@@ -163,6 +178,7 @@ export function ThemeProvider({ children, initialThemeId }) {
       name: theme.name,
       builtIn: false,
       variables: theme.variables,
+      background: themeBackground(theme),
     };
     saveCustomThemeToDisk(themeData);
     setCustomThemes(prev => ({ ...prev, [themeData.id]: themeData }));
@@ -186,7 +202,8 @@ export function ThemeProvider({ children, initialThemeId }) {
   const exportTheme = useCallback((themeId) => {
     const theme = allThemes[themeId];
     if (!theme) return null;
-    return JSON.stringify({ id: theme.id, name: theme.name, variables: theme.variables }, null, 2);
+    // The background goes with it, a picture from the computer included.
+    return JSON.stringify({ id: theme.id, name: theme.name, variables: theme.variables, background: themeBackground(theme) }, null, 2);
   }, [allThemes]);
 
   // Never replaces an existing theme: an identical one is reused, anything else is added

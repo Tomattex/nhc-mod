@@ -1,5 +1,6 @@
 // Ids, names and validation for custom themes. Ids are also file names on disk, so two themes
 // must never share one: saving or importing a theme must never silently replace another.
+import { sameBackground, themeBackground } from './themeBackground.js';
 
 const MAX_NAME_LENGTH = 40;
 
@@ -68,7 +69,9 @@ export function parseThemeFile(jsonString) {
   if (!name) throw new Error('The theme has no name');
   const variables = sanitizeThemeVariables(data.variables);
   if (!variables) throw new Error('The theme has no colors');
-  return { id: typeof data.id === 'string' ? data.id : null, name, variables };
+  // Its page background (older files only have --bg-body-image, read the same way).
+  const background = themeBackground({ background: data.background, variables });
+  return { id: typeof data.id === 'string' ? data.id : null, name, variables, background };
 }
 
 const canonical = (variables) =>
@@ -78,7 +81,8 @@ const canonical = (variables) =>
 const baseName = (name) => String(name).replace(/ \(\d+\)$/, '').toLowerCase();
 
 export function sameThemeContent(a, b) {
-  return baseName(a.name) === baseName(b.name) && canonical(a.variables) === canonical(b.variables);
+  return baseName(a.name) === baseName(b.name) && canonical(a.variables) === canonical(b.variables)
+    && sameBackground(themeBackground(a), themeBackground(b));
 }
 
 // Decides how an imported theme joins the existing ones without replacing any of them.
@@ -94,7 +98,7 @@ export function planThemeImport(imported, existingThemes) {
   return {
     status: 'imported',
     renamed: name !== imported.name,
-    theme: { id, name, builtIn: false, variables: imported.variables },
+    theme: { id, name, builtIn: false, variables: imported.variables, background: themeBackground(imported) },
   };
 }
 

@@ -165,7 +165,6 @@ export const VARIABLE_GROUPS = [
       { key: '--bg-secondary', label: 'Input/list background' },
       { key: '--bg-body', label: 'Page background fallback' },
       { key: '--bg-body-color', label: 'Page background color' },
-      { key: '--bg-body-image', label: 'Background image (url or none)' },
       { key: '--bg-restricted', label: 'Restricted game bg' },
       { key: '--bg-header', label: 'Header/black bg' },
     ]

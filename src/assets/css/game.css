@@ -12,6 +12,8 @@
   --bg-body: #73885c;
   --bg-body-color: #939e7f;
   --bg-body-image: url("../images/bg.png");
+  --bg-body-size: cover;
+  --bg-body-repeat: no-repeat;
   --bg-hover: #2f3c43;
   --bg-selected: #3a4952;
   --bg-odd-row: #222c31;
@@ -3607,7 +3609,10 @@ body {
     color: var(--text-primary);
     background-color: var(--bg-body);
     background: var(--bg-body-color) var(--bg-body-image) fixed;
-    background-size: cover;
+    /* The theme's background picture: cover, contain (fit) or tile (src/themes/themeBackground.js) */
+    background-size: var(--bg-body-size, cover);
+    background-repeat: var(--bg-body-repeat, no-repeat);
+    background-position: center;
 }
 
 a {
