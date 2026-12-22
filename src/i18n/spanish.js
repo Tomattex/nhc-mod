@@ -699,7 +699,6 @@ export default {
   "It is removed from your saved stadiums. Export it first to keep a copy.": "Se quita de tus estadios guardados. Exportalo antes para quedarte con una copia.",
   "Rename stadium": "Renombrar estadio",
 
-  // ---- rooms (2026-12 patch list) ----
   "Autojoin: joining again": "Autojoin: entrando de nuevo",
   "Autojoin: waiting for a free slot": "Autojoin: esperando un lugar libre",
   "Attempts": "Intentos",
@@ -747,9 +746,6 @@ export default {
   "{n} h ago": "hace {n} h",
   "yesterday": "ayer",
 
-  // ---- end rooms ----
-
-  // ---- create-room (2026-12 patch list) ----
   "Form": "Formulario",
   "Script": "Script",
   "Script mode: the room is created with the script's HBInit settings, the ones below are ignored.": "Modo script: la sala se crea con la configuración del HBInit del script; la de abajo se ignora.",
@@ -797,9 +793,6 @@ export default {
   "The script failed while starting: {error}": "El script falló al iniciar: {error}",
   "The script must call HBInit({ ... }) to create its room.": "El script tiene que llamar a HBInit({ ... }) para crear su sala.",
 
-  // ---- end create-room ----
-
-  // ---- ingame-discord (2026-12 patch list) ----
   "Players in this team": "Jugadores en este equipo",
   "Players in the room / player limit": "Jugadores en la sala / límite de jugadores",
   "Players in the room": "Jugadores en la sala",
@@ -862,9 +855,6 @@ export default {
   "{count} of {max}": "{count} de {max}",
   "12:34 elapsed": "12:34 transcurrido",
 
-  // ---- end ingame-discord ----
-
-  // ---- settings (2026-12 patch list) ----
   "Account": "Cuenta",
   "Profile, auth, flag, language, avatar and kits": "Perfil, auth, bandera, idioma, avatar y kits",
   "Display": "Pantalla",
@@ -970,9 +960,7 @@ export default {
   "Never share the auth key: whoever has it can play as you. The public auth is safe to show.": "Nunca compartas la clave de auth: quien la tenga puede jugar como vos. El auth público se puede mostrar sin problema.",
   "Could not change the window: {error}": "No se pudo cambiar la ventana: {error}",
   "Window maximized": "Ventana maximizada",
-  // ---- end settings ----
 
-  // ---- replay-stats (2026-12 patch list) ----
   "Stats": "Estadísticas",
   "Statistics": "Estadísticas",
   "Statistics of this match": "Estadísticas de este partido",
@@ -1068,5 +1056,4 @@ export default {
   "Dribbled past": "Regateado",
   "Times an opponent got past the player with the ball": "Veces que un rival lo pasó con la pelota",
   "The statistics could not be computed for this replay.": "No se pudieron calcular las estadísticas de esta repetición.",
-  // ---- end replay-stats ----
 };

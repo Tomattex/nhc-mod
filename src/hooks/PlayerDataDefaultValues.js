@@ -132,16 +132,13 @@ export default {
     // The player's GitHub user, to publish new plugins from their fork of the catalog.
     githubUser: "",
 
-    // ---- rooms (2026-12 patch list) ----
     // Autojoin from the room list when a room is full (src/features/rooms/autoJoin.js). mode: "wait"
     // (join once the room list shows a free slot) or "retry" (join again right after each rejection).
     autoJoin: {
       enabled: false,
       mode: "wait",
     },
-    // ---- end rooms ----
 
-    // ---- create-room (2026-12 patch list) ----
     // Create room dialog (src/features/rooms/CreateRoom.jsx), as the player left it last time.
     // name: "" = "<nick>'s room"; geoMode: "auto" (the player's own location) or "custom" (geo:
     // { lat, lon, flag }, null until chosen); mode: "form" or "script" (a Headless API script,
@@ -156,9 +153,6 @@ export default {
       script: "",
     },
 
-    // ---- end create-room ----
-
-    // ---- ingame-discord (2026-12 patch list) ----
     // Discord Rich Presence (src/features/discord, desktop only): what your Discord profile shows
     // while you use the client. clientId: the Discord application whose name Discord shows (none:
     // presence off); largeImage/smallImage: an image of that application (its asset key) or an
@@ -179,10 +173,4 @@ export default {
       details: "",
       state: "",
     },
-
-    // ---- end ingame-discord ----
-
-    // ---- settings (2026-12 patch list) ----
-
-    // ---- end settings ----
 }

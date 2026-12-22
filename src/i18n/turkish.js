@@ -699,7 +699,6 @@ export default {
   "It is removed from your saved stadiums. Export it first to keep a copy.": "Kayıtlı stadyumlarından kaldırılır. Bir kopyasını saklamak için önce dışa aktar.",
   "Rename stadium": "Stadyumun adını değiştir",
 
-  // ---- rooms (2026-12 patch list) ----
   "Autojoin: joining again": "Otomatik katılım: yeniden deneniyor",
   "Autojoin: waiting for a free slot": "Otomatik katılım: boş yer bekleniyor",
   "Attempts": "Deneme",
@@ -747,9 +746,6 @@ export default {
   "{n} h ago": "{n} sa önce",
   "yesterday": "dün",
 
-  // ---- end rooms ----
-
-  // ---- create-room (2026-12 patch list) ----
   "Form": "Form",
   "Script": "Betik",
   "Script mode: the room is created with the script's HBInit settings, the ones below are ignored.": "Betik modu: oda, betiğin HBInit ayarlarıyla kurulur; aşağıdakiler yok sayılır.",
@@ -797,9 +793,6 @@ export default {
   "The script failed while starting: {error}": "Betik başlarken hata verdi: {error}",
   "The script must call HBInit({ ... }) to create its room.": "Betiğin odasını kurmak için HBInit({ ... }) çağırması gerekir.",
 
-  // ---- end create-room ----
-
-  // ---- ingame-discord (2026-12 patch list) ----
   "Players in this team": "Bu takımdaki oyuncular",
   "Players in the room / player limit": "Odadaki oyuncular / oyuncu sınırı",
   "Players in the room": "Odadaki oyuncular",
@@ -862,9 +855,6 @@ export default {
   "{count} of {max}": "{count} / {max}",
   "12:34 elapsed": "12:34 geçti",
 
-  // ---- end ingame-discord ----
-
-  // ---- settings (2026-12 patch list) ----
   "Account": "Hesap",
   "Profile, auth, flag, language, avatar and kits": "Profil, auth, bayrak, dil, avatar ve formalar",
   "Display": "Ekran",
@@ -970,9 +960,7 @@ export default {
   "Never share the auth key: whoever has it can play as you. The public auth is safe to show.": "Auth anahtarını asla paylaşma: ona sahip olan herkes senin yerine oynayabilir. Açık auth'u göstermek güvenli.",
   "Could not change the window: {error}": "Pencere değiştirilemedi: {error}",
   "Window maximized": "Pencere tam boyuta getirildi",
-  // ---- end settings ----
 
-  // ---- replay-stats (2026-12 patch list) ----
   "Stats": "İstatistik",
   "Statistics": "İstatistikler",
   "Statistics of this match": "Bu maçın istatistikleri",
@@ -1068,5 +1056,4 @@ export default {
   "Dribbled past": "Çalım yedi",
   "Times an opponent got past the player with the ball": "Bir rakibin topla oyuncuyu geçtiği sayı",
   "The statistics could not be computed for this replay.": "Bu tekrarın istatistikleri hesaplanamadı.",
-  // ---- end replay-stats ----
 };
