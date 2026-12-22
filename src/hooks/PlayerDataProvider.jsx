@@ -6,6 +6,13 @@ import { createProfileStore } from "../features/profiles/profileStore.js";
 import { pruneAvatars } from "../features/avatar/avatarStore.js";
 import { emit } from "../features/plugins/clientPlugins.js";
 import { t } from "../i18n/index.js";
+import { migrateResolutionSettings } from "../utils/resolutions.js";
+
+// Settings saved by an older version (this profile's or another one's), brought up to date.
+function upgradePlayerData(data) {
+  if (!data || typeof data !== "object" || !data.renderer) return data;
+  return { ...data, renderer: migrateResolutionSettings(data.renderer) };
+}
 
 const avatarOf = (data) => data?.renderer?.playerAvatarTexturePath ?? null;
 
@@ -21,7 +28,7 @@ export default function PlayerDataProvider({ children }) {
     }
     return profileStore;
   });
-  const [player, setPlayer] = useLocalStorageState("playerData", playerDataDefaultValues);
+  const [player, setPlayer] = useLocalStorageState("playerData", playerDataDefaultValues, upgradePlayerData);
   const [profiles, setProfiles] = useState(() => store.getIndex());
   // The settings of the profile in use, newer than what localStorage has for a moment after a change.
   const playerRef = useRef(player);
@@ -34,7 +41,7 @@ export default function PlayerDataProvider({ children }) {
   // Replaces all the settings (another profile's). Everything derived from them follows: language
   // (App), theme (ThemeInitializer), window mode (useWindowSettings), addons (ClientPluginsHost).
   const replacePlayer = useCallback((data) => {
-    setPlayer(mergeDefaults(data ?? {}, playerDataDefaultValues));
+    setPlayer(mergeDefaults(upgradePlayerData(data ?? {}), playerDataDefaultValues));
   }, [setPlayer]);
 
   // Avatars live outside the settings and can be shared by several profiles: when one stops being
@@ -67,7 +74,7 @@ export default function PlayerDataProvider({ children }) {
   const profileActions = useMemo(() => {
     const refresh = () => setProfiles(store.getIndex());
     const load = (data) => {
-      const next = mergeDefaults(data ?? {}, playerDataDefaultValues);
+      const next = mergeDefaults(upgradePlayerData(data ?? {}), playerDataDefaultValues);
       profileAvatarRef.current = avatarOf(next) !== avatarOf(playerRef.current);
       // Right away, not on the next render: the same action may keep using it.
       playerRef.current = next;

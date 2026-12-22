@@ -4,6 +4,7 @@ import {
   COMMON_RESOLUTIONS,
   NATIVE,
   aspectLabel,
+  migrateResolutionSettings,
   normalizeDisplayMode,
   parseResolution,
   resolutionChoices,
@@ -61,4 +62,23 @@ test('choices: the usual sizes, the screen ones, the file ones and the current o
   assert.equal(choices.find((c) => c.value === '1920x1080').aspect, '16:9');
   assert.deepEqual(resolutionChoices().map((c) => c.value).sort(), [...COMMON_RESOLUTIONS].sort());
   assert.equal(resolutionChoices({ current: NATIVE }).length, COMMON_RESOLUTIONS.length);
+});
+
+test('settings saved before the two resolutions: a window keeps its size, fullscreen keeps its game resolution', () => {
+  assert.deepEqual(
+    migrateResolutionSettings({ displayMode: 'windowed', resolution: '800x600', webGPU: true }),
+    { displayMode: 'windowed', resolution: NATIVE, windowResolution: '800x600', webGPU: true },
+  );
+  assert.deepEqual(migrateResolutionSettings({ resolution: NATIVE }), { resolution: NATIVE, windowResolution: NATIVE });
+  assert.deepEqual(
+    migrateResolutionSettings({ displayMode: 'borderless', resolution: '1280x720' }),
+    { displayMode: 'borderless', resolution: '1280x720', windowResolution: NATIVE },
+  );
+  assert.deepEqual(
+    migrateResolutionSettings({ displayMode: 'exclusive', resolution: '1024x768' }),
+    { displayMode: 'exclusive', resolution: '1024x768', windowResolution: NATIVE },
+  );
+  // Already up to date: left as it is.
+  const current = { displayMode: 'windowed', resolution: '1280x720', windowResolution: NATIVE };
+  assert.equal(migrateResolutionSettings(current), current);
 });

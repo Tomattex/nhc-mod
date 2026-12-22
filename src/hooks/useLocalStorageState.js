@@ -22,13 +22,14 @@ export function mergeDefaults(obj, defaults) {
   return result;
 }
 
-export function 
-useLocalStorageState(key, defaultValue = null) {
+// migrate(saved): brings a value saved by an older version up to date, before the defaults fill
+// in what it lacks.
+export function useLocalStorageState(key, defaultValue = null, migrate = (value) => value) {
   const [state, setState] = useState(() => {
     const stored = localStorage.getItem(key);
 
     if (stored !== null) {
-      return mergeDefaults(JSON.parse(stored), defaultValue);
+      return mergeDefaults(migrate(JSON.parse(stored)), defaultValue);
     }
 
     return defaultValue;

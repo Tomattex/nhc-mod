@@ -32,9 +32,14 @@ export function createFolderBrowser(node, platform = globalThis.process?.platfor
     return parent && parent !== dir ? parent : null;
   };
 
+  // How long a drive may take to answer before it is left out (a disconnected network drive can
+  // keep a check waiting for many seconds).
+  const DRIVE_CHECK_MS = 1500;
+
   return {
     // Shortcuts that exist on this computer: [{ id, path }] (ids: home, desktop, documents,
-    // videos, downloads, drive, root).
+    // videos, downloads, drive, root). On Windows only the system drive: the other drives come
+    // from drives(), which looks for them without holding the page.
     places() {
       const list = [];
       const add = (id, dir) => {
@@ -49,12 +54,28 @@ export function createFolderBrowser(node, platform = globalThis.process?.platfor
         add("downloads", path.join(h, "Downloads"));
       }
       if (isWindows) {
-        for (let code = 67; code <= 90; code++) add("drive", `${String.fromCharCode(code)}:\\`); // C: to Z:
-        if (!list.some((p) => p.id === "drive")) add("drive", "A:\\");
+        const system = globalThis.process?.env?.SystemDrive;
+        add("drive", `${/^[A-Za-z]:$/.test(system ?? "") ? system.toUpperCase() : "C:"}\\`);
       } else {
         add("root", "/");
       }
       return list;
+    },
+
+    // The other drives of a Windows computer (D: to Z:), checked in the background: resolves to
+    // [{ id: "drive", path }] ([] elsewhere).
+    async drives() {
+      if (!isWindows || !fs.promises?.stat) return [];
+      const check = (dir) => new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(null), DRIVE_CHECK_MS);
+        fs.promises.stat(dir)
+          .then((stat) => resolve(stat.isDirectory() ? dir : null), () => resolve(null))
+          .finally(() => clearTimeout(timer));
+      });
+      const drives = [];
+      for (let code = 68; code <= 90; code++) drives.push(`${String.fromCharCode(code)}:\\`); // D: to Z:
+      const found = await Promise.all(drives.map(check));
+      return found.filter(Boolean).map((dir) => ({ id: "drive", path: dir }));
     },
 
     // { path, parent, folders: [{ name, path }], error } for the folder `dir` (hidden folders, the

@@ -1,5 +1,5 @@
 // Settings > Discord: the Discord Rich Presence options (src/features/discord).
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import Toggle from "../Toggle";
 import { buildActivity, DISCORD_DEFAULTS, normalizeDiscordSettings } from "../../features/discord/activity.js";
 import { getDiscordClient, getRoomPresence } from "../../features/discord/discordPresence.js";
@@ -9,7 +9,9 @@ import "../../assets/css/discord.css";
 
 const DEVELOPER_PORTAL = "https://discord.com/developers/applications";
 
-const noStatus = () => ({ code: "off" });
+// Always the same object: useSyncExternalStore re-renders forever when the snapshot is a new one each time.
+const OFF = { code: "off" };
+const noStatus = () => OFF;
 const subscribeNothing = () => () => {};
 
 // What the preview shows when the player is not in a room: an example room.
@@ -33,12 +35,21 @@ function statusText(status) {
   }
 }
 
-// A text setting: saved when it loses the focus or with Enter, so the presence is not sent while typing.
+// A text setting: saved when it loses the focus or with Enter, so the presence is not sent while
+// typing; also when the settings close while typing in it (Escape closes them without a blur).
 function TextSetting({ label, value, placeholder, help, onChange }) {
-  const commit = (e) => {
-    const next = e.target.value.trim();
-    if (next !== value) onChange(next);
+  const draftRef = useRef(null); // what was typed and not saved yet
+  const latestRef = useRef({ value, onChange });
+  latestRef.current = { value, onChange };
+  const save = (text) => {
+    draftRef.current = null;
+    const next = text.trim();
+    if (next !== latestRef.current.value) latestRef.current.onChange(next);
   };
+  const commit = (e) => save(e.target.value);
+  useEffect(() => () => {
+    if (draftRef.current != null) save(draftRef.current);
+  }, []);
   return (
     <div className="discord-text">
       <div className="label-input">
@@ -49,6 +60,9 @@ function TextSetting({ label, value, placeholder, help, onChange }) {
           defaultValue={value}
           placeholder={placeholder}
           spellCheck={false}
+          onChange={(e) => {
+            draftRef.current = e.target.value;
+          }}
           onBlur={commit}
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur();

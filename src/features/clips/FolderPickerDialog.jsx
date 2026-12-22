@@ -38,8 +38,23 @@ export default function FolderPickerDialog({ title, initialPath, onSelect, onClo
   useT();
   const node = useMemo(() => getNodeModules(), []);
   const browser = useMemo(() => (node ? createFolderBrowser(node) : null), [node]);
-  const places = useMemo(() => browser?.places() ?? [], [browser]);
-  const [listing, setListing] = useState(() => (browser ? startFolder(browser, initialPath, places) : null));
+  const localPlaces = useMemo(() => browser?.places() ?? [], [browser]);
+  // The other drives (Windows) are added once they answered.
+  const [drives, setDrives] = useState([]);
+  useEffect(() => {
+    let mounted = true;
+    browser?.drives().then((list) => {
+      if (mounted) setDrives(list);
+    }, () => {});
+    return () => {
+      mounted = false;
+    };
+  }, [browser]);
+  const places = useMemo(
+    () => [...localPlaces, ...drives.filter((drive) => !localPlaces.some((place) => place.path === drive.path))],
+    [localPlaces, drives],
+  );
+  const [listing, setListing] = useState(() => (browser ? startFolder(browser, initialPath, localPlaces) : null));
   const [typed, setTyped] = useState(listing?.path ?? "");
   const [highlighted, setHighlighted] = useState(null);
   const [error, setError] = useState(null);

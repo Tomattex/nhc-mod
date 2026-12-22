@@ -39,6 +39,18 @@ export function normalizeDisplayMode(mode) {
   return mode === "windowed" || mode == null ? "windowed" : "fullscreen";
 }
 
+// Renderer settings saved before the window and renderer resolutions were apart (they have no
+// windowResolution). In a window, `resolution` was the window's size and the game was not
+// stretched: it becomes the window resolution. In fullscreen the game was drawn at that size
+// (borderless) or the monitor was switched to it (exclusive): it stays the renderer resolution.
+export function migrateResolutionSettings(renderer) {
+  if (!renderer || typeof renderer !== "object" || "windowResolution" in renderer) return renderer;
+  if (normalizeDisplayMode(renderer.displayMode) === "windowed") {
+    return { ...renderer, windowResolution: renderer.resolution ?? NATIVE, resolution: NATIVE };
+  }
+  return { ...renderer, windowResolution: NATIVE };
+}
+
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 const ASPECTS = { "4:3": 4 / 3, "5:4": 5 / 4, "16:9": 16 / 9, "16:10": 16 / 10, "21:9": 64 / 27, "3:2": 3 / 2 };
 
