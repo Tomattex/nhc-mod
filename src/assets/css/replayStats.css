@@ -1,0 +1,574 @@
+/* Statistics of the replay player (ReplayStats.jsx): a big HaxBall dialog over the field, above the
+   replay controls, so the replay can keep playing behind it. */
+
+.replay-stats-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, .4);
+    z-index: 4
+}
+
+.replay-stats-view {
+    width: 980px;
+    max-width: calc(100% - 20px);
+    height: 660px;
+    max-height: calc(100% - 20px);
+    -webkit-user-select: none;
+    user-select: none
+}
+
+.replay-stats-view .red {
+    color: var(--team-red-text)
+}
+
+.replay-stats-view .blue {
+    color: var(--team-blue-text)
+}
+
+.replay-stats-view .empty {
+    padding: 8px 6px;
+    color: var(--text-muted)
+}
+
+.replay-stats-view select {
+    height: 28px;
+    padding: 0 8px;
+    color: var(--text-primary);
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--bg-hover);
+    border-radius: 5px;
+    cursor: pointer
+}
+
+.replay-stats-view select option,
+.replay-stats-view select optgroup {
+    background-color: var(--bg-primary)
+}
+
+.replay-stats-view h2 {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    opacity: .7;
+    margin-bottom: 6px
+}
+
+/* Title, scope and close */
+.replay-stats-view .stats-header {
+    display: flex;
+    align-items: center
+}
+
+.replay-stats-view .stats-header>:not(:last-child) {
+    margin-right: 8px
+}
+
+.dialog.replay-stats-view .stats-header>h1 {
+    flex: 1;
+    margin-bottom: 0 !important
+}
+
+.replay-stats-view .analysis {
+    color: var(--text-secondary)
+}
+
+.replay-stats-view .analysis .barbg {
+    position: relative;
+    height: 6px;
+    margin-top: 4px;
+    background-color: var(--timebar-bg)
+}
+
+.replay-stats-view .analysis .bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background-color: var(--btn-primary-hover)
+}
+
+.replay-stats-view .scoreline {
+    display: flex;
+    align-items: baseline;
+    font-size: 18px;
+    font-weight: 700;
+    padding: 2px 2px 4px
+}
+
+.replay-stats-view .scoreline>* {
+    margin-right: 10px
+}
+
+.replay-stats-view .scoreline .score {
+    font-size: 22px
+}
+
+.replay-stats-view .scoreline .subtitle {
+    margin: 0 0 0 auto;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
+/* Tabs, like the settings ones */
+.replay-stats-view .stats-tabs {
+    display: flex;
+    flex-wrap: wrap
+}
+
+.replay-stats-view .stats-tabs>button {
+    border-radius: 0;
+    margin: 0 2px 2px 0
+}
+
+.replay-stats-view .stats-tabs>button:first-child {
+    border-radius: 5px 0 0 5px
+}
+
+.replay-stats-view .stats-tabs>button:last-child {
+    border-radius: 0 5px 5px 0;
+    margin-right: 0
+}
+
+.replay-stats-view .stats-tabs>button.active {
+    background-color: var(--btn-primary-hover);
+    box-shadow: inset 0 -3px 0 var(--border-accent)
+}
+
+.replay-stats-view .stats-tabs.small>button {
+    font-size: 13px;
+    padding: 4px 10px
+}
+
+.replay-stats-view .stats-content {
+    flex: 1;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding-right: 4px;
+    margin-bottom: 0 !important
+}
+
+/* Summary: both teams compared, and the best players */
+.replay-stats-view .stats-summary {
+    display: flex;
+    align-items: flex-start
+}
+
+.replay-stats-view .team-compare {
+    flex: 3;
+    min-width: 0;
+    margin-right: 14px
+}
+
+.replay-stats-view .compare-row {
+    display: grid;
+    grid-template-columns: 80px 1fr 80px;
+    align-items: center;
+    padding: 3px 4px 4px
+}
+
+.replay-stats-view .compare-row:nth-child(odd) {
+    background-color: var(--bg-odd-row)
+}
+
+.replay-stats-view .compare-row .value {
+    font-weight: 700
+}
+
+.replay-stats-view .compare-row .value.blue {
+    text-align: right
+}
+
+.replay-stats-view .compare-row .label {
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 13px
+}
+
+.replay-stats-view .compare-row .split {
+    grid-column: 1 / -1;
+    display: flex;
+    height: 4px;
+    margin-top: 3px;
+    border-radius: 2px;
+    overflow: hidden
+}
+
+.replay-stats-view .compare-row .split .red {
+    background-color: var(--team-red)
+}
+
+.replay-stats-view .compare-row .split .blue {
+    flex: 1;
+    background-color: var(--team-blue)
+}
+
+.replay-stats-view .top-players {
+    flex: 2;
+    min-width: 0
+}
+
+.replay-stats-view .top-player {
+    display: flex;
+    align-items: center;
+    padding: 6px;
+    cursor: pointer;
+    border-radius: 5px
+}
+
+.replay-stats-view .top-player:hover {
+    background-color: var(--bg-hover)
+}
+
+.replay-stats-view .top-player>:not(:last-child) {
+    margin-right: 8px
+}
+
+.replay-stats-view .top-player .name {
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap
+}
+
+.replay-stats-view .top-player .line {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap
+}
+
+/* Ratings: red (bad) to blue (great) */
+.replay-stats-view .rating {
+    display: inline-block;
+    min-width: 34px;
+    padding: 1px 4px;
+    border-radius: 4px;
+    text-align: center;
+    font-weight: 700;
+    color: #fff
+}
+
+.replay-stats-view .rating.large {
+    min-width: 58px;
+    padding: 6px 8px;
+    font-size: 22px
+}
+
+.replay-stats-view .rating.great {
+    background-color: #2f7fd1
+}
+
+.replay-stats-view .rating.good {
+    background-color: #3a9933
+}
+
+.replay-stats-view .rating.fair {
+    background-color: #b8a02c
+}
+
+.replay-stats-view .rating.poor {
+    background-color: #d9782b
+}
+
+.replay-stats-view .rating.bad {
+    background-color: #c13535
+}
+
+.replay-stats-view .rating.none {
+    background-color: var(--btn-disabled)
+}
+
+/* Players table */
+.replay-stats-view .stats-table-wrap {
+    overflow-x: auto;
+    margin-top: 6px
+}
+
+.replay-stats-view .stats-table {
+    width: 100%;
+    border-collapse: collapse
+}
+
+.replay-stats-view .stats-table th {
+    position: sticky;
+    top: 0;
+    padding: 5px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    background-color: var(--bg-primary);
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer
+}
+
+.replay-stats-view .stats-table th:hover,
+.replay-stats-view .stats-table th.sorted {
+    color: var(--text-primary)
+}
+
+.replay-stats-view .stats-table th .sort-arrow {
+    margin-left: 4px;
+    font-size: 9px
+}
+
+.replay-stats-view .stats-table td {
+    padding: 4px 6px;
+    text-align: center;
+    white-space: nowrap
+}
+
+.replay-stats-view .stats-table th.player,
+.replay-stats-view .stats-table td.player {
+    text-align: left
+}
+
+.replay-stats-view .stats-table td.player {
+    font-weight: 700;
+    border-left: 3px solid transparent;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
+.replay-stats-view .stats-table td.player.red {
+    border-left-color: var(--team-red)
+}
+
+.replay-stats-view .stats-table td.player.blue {
+    border-left-color: var(--team-blue)
+}
+
+.replay-stats-view .stats-table tbody tr {
+    cursor: pointer
+}
+
+.replay-stats-view .stats-table tbody tr:nth-child(odd) {
+    background-color: var(--bg-odd-row)
+}
+
+.replay-stats-view .stats-table tbody tr:hover {
+    background-color: var(--bg-hover)
+}
+
+.replay-stats-view .stats-table td.best {
+    color: var(--text-admin);
+    font-weight: 700
+}
+
+/* A player's page */
+.replay-stats-view .detail-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px
+}
+
+.replay-stats-view .detail-header>:not(:last-child) {
+    margin-right: 10px
+}
+
+.replay-stats-view .detail-header .who {
+    display: flex;
+    flex-direction: column;
+    min-width: 0
+}
+
+.replay-stats-view .detail-header .name {
+    font-size: 18px;
+    font-weight: 700
+}
+
+.replay-stats-view .detail-header .meta {
+    font-size: 13px;
+    color: var(--text-secondary)
+}
+
+.replay-stats-view .detail-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    grid-gap: 8px;
+    margin-bottom: 12px
+}
+
+.replay-stats-view .detail-group {
+    padding: 6px 8px;
+    border-radius: 5px;
+    background-color: var(--bg-secondary)
+}
+
+.replay-stats-view .detail-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    line-height: 20px
+}
+
+.replay-stats-view .detail-row>span {
+    color: var(--text-secondary);
+    margin-right: 8px
+}
+
+.replay-stats-view .detail-maps {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-gap: 12px
+}
+
+.replay-stats-view .detail-maps>div {
+    min-width: 0
+}
+
+/* Fields: heatmaps and shot maps */
+.replay-stats-view .pitch {
+    position: relative;
+    width: 100%
+}
+
+.replay-stats-view .pitch canvas {
+    display: block;
+    border-radius: 4px
+}
+
+.replay-stats-view .pitch .attack-arrow {
+    position: absolute;
+    right: 8px;
+    bottom: 4px;
+    font-size: 11px;
+    color: rgba(255, 255, 255, .8);
+    pointer-events: none
+}
+
+.replay-stats-view .shot-tooltip {
+    position: absolute;
+    transform: translate(14px, -50%);
+    display: flex;
+    flex-direction: column;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    white-space: nowrap;
+    background-color: rgba(0, 0, 0, .85);
+    pointer-events: none;
+    z-index: 1
+}
+
+.replay-stats-view .shot-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 6px
+}
+
+.replay-stats-view .shot-legend>span {
+    margin-right: 14px
+}
+
+.replay-stats-view .shot-legend .note {
+    margin-left: auto;
+    margin-right: 0
+}
+
+.replay-stats-view .shot-legend .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 5px;
+    border-radius: 50%;
+    border: 2px solid var(--text-secondary);
+    vertical-align: -1px
+}
+
+.replay-stats-view .shot-legend .dot.goal {
+    background-color: #ffdb72;
+    border-color: #fff
+}
+
+.replay-stats-view .shot-legend .dot.saved {
+    background-color: rgba(255, 255, 255, .6)
+}
+
+.replay-stats-view .shot-legend .dot.blocked {
+    background-color: rgba(40, 40, 40, .75)
+}
+
+.replay-stats-view .map-tab .map-bar {
+    display: flex;
+    align-items: center;
+    margin: 6px 0 8px
+}
+
+.replay-stats-view .map-tab .map-bar .totals {
+    margin-left: 12px;
+    font-size: 13px;
+    color: var(--text-secondary)
+}
+
+.replay-stats-view .shot-list {
+    max-height: 170px;
+    overflow-y: auto;
+    margin-top: 8px
+}
+
+.replay-stats-view .shot-row {
+    display: grid;
+    grid-template-columns: 50px minmax(80px, 1fr) 90px 70px 90px minmax(80px, 1fr);
+    align-items: center;
+    font-size: 12px;
+    line-height: 22px;
+    padding: 0 4px
+}
+
+.replay-stats-view .shot-row:nth-child(odd) {
+    background-color: var(--bg-odd-row)
+}
+
+.replay-stats-view .shot-row .name {
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap
+}
+
+.replay-stats-view .shot-row .outcome.goal {
+    color: var(--text-admin);
+    font-weight: 700
+}
+
+.replay-stats-view .shot-row .time,
+.replay-stats-view .shot-row .assist {
+    color: var(--text-secondary)
+}
+
+/* Narrow screens (phones): one column */
+@media (max-width: 760px) {
+    .replay-stats-view .stats-summary {
+        flex-direction: column;
+        align-items: stretch
+    }
+
+    .replay-stats-view .team-compare {
+        margin: 0 0 12px
+    }
+
+    .replay-stats-view .detail-maps {
+        grid-template-columns: 1fr
+    }
+
+    .replay-stats-view .scoreline .subtitle {
+        display: none
+    }
+}

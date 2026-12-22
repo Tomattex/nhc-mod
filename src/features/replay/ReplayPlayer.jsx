@@ -15,6 +15,7 @@ import {
   matchRange, rangeFraction,
 } from "./replayTimeline.js";
 import ReplayMatches from "./ReplayMatches.jsx";
+import ReplayStats, { StatsIcon } from "./ReplayStats.jsx";
 import { t, useT } from "../../i18n/index.js";
 import "../../assets/css/replay.css";
 
@@ -88,6 +89,8 @@ function ReplayView({ replay }) {
   const [showMatches, setShowMatches] = useState(false);
   const [exportError, setExportError] = useState(null);
   const [scrubbing, setScrubbing] = useState(false);
+  // The statistics dialog, open on a match (or on the whole replay: matchId null).
+  const [statsOpen, setStatsOpen] = useState(null); // { matchId } | null
 
   // Matches, goals and progress of the analysis that runs in the background.
   const index = useSyncExternalStore(engine ? engine.subscribeIndex : subscribeNothing, engine ? engine.getIndex : noIndex);
@@ -308,6 +311,10 @@ function ReplayView({ replay }) {
     setShowMatches((prev) => !prev);
   }, []);
   const closeMatches = useCallback(() => setShowMatches(false), []);
+  // On the match being watched, or on the one picked in the Matches dialog.
+  const openStats = useCallback((id) => setStatsOpen({ matchId: id ?? null }), []);
+  const toggleStats = useCallback(() => setStatsOpen((prev) => (prev ? null : { matchId })), [matchId]);
+  const closeStats = useCallback(() => setStatsOpen(null), []);
 
   // Watches one match alone (null: the whole replay again).
   const selectMatch = useCallback((id) => {
@@ -346,7 +353,7 @@ function ReplayView({ replay }) {
     const canvas = canvasRef.current;
     const onKeyDown = (e) => {
       const engine = engineRef.current;
-      if (!engine || e.target?.tagName === "INPUT" || e.target?.tagName === "TEXTAREA") return;
+      if (!engine || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target?.tagName)) return;
       switch (e.code) {
         case "Space":
           e.preventDefault();
@@ -387,6 +394,9 @@ function ReplayView({ replay }) {
         case "KeyM":
           if (!e.repeat) toggleMatches();
           break;
+        case "KeyS":
+          if (!e.repeat) toggleStats();
+          break;
         case "Escape":
           if (engine.gameState) setShowRoomView((prev) => !prev);
           break;
@@ -414,7 +424,7 @@ function ReplayView({ replay }) {
       canvas.removeEventListener("wheel", onWheel);
       canvas.removeEventListener("contextmenu", onContextMenu);
     };
-  }, [togglePlay, seekBy, changeSpeed, stepFrame, jumpToGoal, toggleMatches, saveZoom]);
+  }, [togglePlay, seekBy, changeSpeed, stepFrame, jumpToGoal, toggleMatches, toggleStats, saveZoom]);
 
   // Time bar: the tooltip tells the time under the pointer; pressing and dragging seeks as it moves.
   const pointerTarget = (e) => {
@@ -516,9 +526,14 @@ function ReplayView({ replay }) {
           selectedId={selectedMatch?.id ?? null}
           onSelect={selectMatch}
           onExport={exportMatch}
+          onStats={openStats}
           exportError={exportError}
           onClose={closeMatches}
         />
+      ) : null}
+
+      {statsOpen && engine ? (
+        <ReplayStats engine={engine} index={index} matchId={statsOpen.matchId} onClose={closeStats} />
       ) : null}
 
       <div className="replay-controls-view" style={{ zIndex: 3 }}>
@@ -569,6 +584,11 @@ function ReplayView({ replay }) {
           <i className="icon-award" />
           <span className="label">{selectedMatch ? t("Match {n}", { n: selectedMatch.id }) : t("Matches")}</span>
           <span className="tooltip">{t("Matches")} [M]</span>
+        </button>
+        <button data-hook="stats" className={statsOpen ? "active" : ""} onClick={toggleStats}>
+          <StatsIcon />
+          <span className="label">{t("Stats")}</span>
+          <span className="tooltip">{t("Statistics")} [S]</span>
         </button>
         <button data-hook="leave" onClick={leave}>
           <i className="icon-logout" />{t("Leave")}
