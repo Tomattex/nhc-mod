@@ -95,6 +95,12 @@
     line-height: 1.4
 }
 
+.settings-view .settings-error {
+    color: var(--btn-danger-hover);
+    font-size: 13px;
+    overflow-wrap: anywhere
+}
+
 /* The result of a window or resolution change, over the settings */
 .settings-view .settings-notice {
     position: absolute;

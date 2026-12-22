@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Component, useState } from "react";
 import { usePlayerData } from "../hooks/usePlayerData.jsx";
 import SoundContent from "./settingsTabs/SoundContent.jsx";
 import DisplayContent from "./settingsTabs/DisplayContent.jsx";
@@ -40,6 +40,28 @@ const OLD_TAB_NAMES = { video: "display", input: "controls", misc: "account", th
 
 // The section shown last: the settings open there again while the app runs.
 let lastSection = "account";
+
+// A section that fails to render shows the error instead of taking the whole app down.
+class SectionBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+  componentDidCatch(error, info) {
+    console.error("Settings section failed", error, info?.componentStack);
+  }
+  render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <div className="section selected">
+        <p className="settings-error">{t("This section could not be shown: {error}", { error: this.state.error?.message ?? String(this.state.error) })}</p>
+      </div>
+    );
+  }
+}
 
 // initialSection: a section id to open (also the old tab names: "video", "input", "misc", "theme").
 function SettingsPopup({onClose, setCloseGuard, roomRef, initialSection /*PlayerDataProvider*/}) {
@@ -143,7 +165,7 @@ function SettingsPopup({onClose, setCloseGuard, roomRef, initialSection /*Player
                 <p>{t(current.hint)}</p>
               </div>
             )}
-            {renderContent()}
+            <SectionBoundary key={activeTab}>{renderContent()}</SectionBoundary>
           </div>
         </div>
         {pendingAction && (
