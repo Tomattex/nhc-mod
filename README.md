@@ -4,22 +4,28 @@ A custom desktop client for [HaxBall](https://www.haxball.com/) built with React
 
 ## Features
 
-- **Custom Resolution Support** — Set any resolution, including native monitor resolutions and custom sizes
-- **Fullscreen with Resolution Override** — Change your monitor's display resolution while in fullscreen mode
+- **Window and Renderer Resolutions** — Pick the window size, and separately the resolution the game is drawn at: the game is stretched to fill the screen while menus stay sharp (common sizes, your screen's own, `resolutions.json` or a custom WxH, in **Settings → Display**). The client never changes your monitor's display mode
 - **Unlocked FPS** — Bypass browser frame rate limits
 - **Sound Settings** — Turn each game sound on or off, set its volume, and replace it with your own sound file; HaxBall-like crowd ambience during games
 - **Theming System** — Choose from 3 built-in themes (Classic, Midnight, Emerald) or create your own with a visual editor
 - **Theme Import/Export** — Share custom themes as JSON files
 - **Kits Manager** — Save team kits (`/colors`), preview them as the game draws players, share them as `/colors` commands or JSON, and put them on a team in your rooms (**Kits** button in the room view, or `/kits`)
-- **Field Backgrounds** — Pick the grass and hockey field textures (built-in variants or your own pictures) and their scale in **Settings → Video**
-- **Custom CSS** — Add your own CSS over the app and your theme, with live preview and .css import/export (**Settings → Theme → Custom CSS**)
-- **Editable HUD** — Move, resize, recolor or hide the scoreboard, timer, FPS, input lag, network graph and packet loss (**Settings → Video → Edit HUD**)
+- **Field Backgrounds** — Pick the grass field, outside the grass field, hockey field and outside the hockey field textures (built-in variants or your own pictures) and their scale in **Settings → Game view**
+- **Theme Backgrounds** — Each theme has its own page background: none, HaxBall's picture, an online image or a picture from your computer (saved and exported with the theme)
+- **Custom CSS** — Add your own CSS over the app and your theme, with live preview and .css import/export (**Settings → Appearance → Custom CSS**)
+- **Editable HUD** — Move, resize, recolor or hide the scoreboard, timer, FPS, input lag, network graph and packet loss (**Settings → Game view → Edit HUD**)
 - **Multi-language Support** — Localization system with language loaders
-- **Profiles** — Keep several auths, each with its own settings (nick, flag, avatar, language, theme, keys, video, sound, plugins); switch, duplicate, export and import them from the nick screen, the room list or Settings → Misc
-- **Clips** — Save the last seconds of the game as a replay with a hotkey (F8) or automatically after every goal; both can be turned on in Settings → Clips, where saved clips can be played again
+- **Profiles** — Keep several auths, each with its own settings (nick, flag, avatar, language, theme, keys, video, sound, plugins); switch, duplicate, export and import them from the nick screen, the room list or **Settings → Account**, which shows the full public auth and keeps the private key hidden (copy, change, generate, remove)
+- **Clips** — Save the last seconds of the game as a replay with a hotkey (F8) or automatically after every goal; both can be turned on in **Settings → Clips**, where saved clips can be played again and their folder is chosen with a built-in folder browser (also for every profile at once)
 - **Replay Player** — Seek forward and back instantly (keyframes), scrub the time bar, step frames and jump between goals; the games inside a replay are listed separately (**Matches**, `M`), each can be watched on its own or exported as its own .hbr2
 - **Plugin Manager** — Installed and Catalog tabs with search, filters, sorting, "update available" badges, clearer errors, and .js files added by drag and drop
-- **Saved Stadiums** — Default, Saved and Favorites lists with search, map preview, rename, favorites, duplicate detection and multi-file import (**Pick** in the room view, `/store`, or **Saved stadiums** when creating a room)
+- **Saved Stadiums** — Default, Saved and Favorites lists with search, map preview, rename, favorites, duplicate detection and multi-file import (**Pick** in the room view, or `/store`)
+- **Room List** — Filters for rooms with or without password, full or not, empty or not, and by country flag; favorite rooms (kept when a room comes back with a new link) and the last rooms you visited; total players online
+- **Autojoin** — Joining a full room either waits until the room list shows a free slot, or joins again right after every "room is full" answer (no delay added by the client) to win the slot
+- **Create Room** — Clear sections, automatic or custom location (latitude, longitude and flag, or pick it on a world map), and rooms created from a HaxBall Headless API script (`HBInit`) written, imported or exported in a side editor
+- **Player Menu** — Right click a player to mute them (their messages are hidden until you unmute them) or mention them (`@name` in your chat box), besides the admin options; team and room player counts (`7/12`) in the room view
+- **Discord Rich Presence** — Show the room you're in, the players, the score and the time played on your Discord profile, with your own images and texts and an optional Join button (**Settings → Discord**; needs an Application ID from discord.com/developers)
+- **Bigger Settings** — Sections in a sidebar: Account, Display, Game view, Chat & interface, Sound, Controls, Clips, Appearance, Plugins and Discord
 - **High-Performance Rendering (WebGPU)** — 
 The client includes a custom PIXI.js renderer that supports both WebGL and the newer **WebGPU** API. WebGPU can offer significantly better performance and lower CPU usage on supported hardware.
 
@@ -38,7 +44,6 @@ If you want to contribute or build from source:
 
 - **Node.js** >= 18.x (recommended: 22.x)
 - **npm** >= 9.x
-- **Windows** 7 SP1+ (required for display resolution switching)
 - **PowerShell** (used for display management on Windows)
 
 ### Setup
@@ -134,7 +139,7 @@ node-haxball-client/
 │   │   └── sounds/            # Game sound effects
 │   │
 │   ├── components/            # Reusable UI components
-│   │   ├── SettingsPopup.jsx  # Settings dialog (tabs: Sound/Video/Input/Misc/Theme)
+│   │   ├── SettingsPopup.jsx  # Settings dialog (sidebar of sections: Account, Display, Game view...)
 │   │   ├── InputDialog.jsx    # Styled input prompt (replaces window.prompt)
 │   │   ├── Popup.jsx          # Generic popup overlay
 │   │   ├── Toggle.jsx         # Toggle switch component
@@ -169,7 +174,7 @@ node-haxball-client/
 │   │   ├── useLocalStorageState.js
 │   │   ├── useRoomJoin.jsx    # Room connection logic
 │   │   ├── useRoomCreate.jsx
-│   │   └── useWindowSettings.js  # Resolution & fullscreen management
+│   │   └── useWindowSettings.js  # Window size & fullscreen management
 │   │
 │   ├── themes/                # Theme system
 │   │   ├── themes.js          # Built-in theme definitions (Classic, Midnight, Emerald)
@@ -178,7 +183,7 @@ node-haxball-client/
 │   │   └── themeUtils.js      # Color manipulation (lighten/darken/expand)
 │   │
 │   └── utils/
-│       ├── screenResolution.js  # Windows display resolution via PowerShell/P-Invoke
+│       ├── screenResolution.js  # Lists the screen's resolutions (read only)
 │       └── languageLoaders.js   # Dynamic language loading
 │
 └── themes/                    # Custom theme files (auto-created at runtime)
@@ -187,7 +192,7 @@ node-haxball-client/
 
 ### Custom Themes
 
-Theme files are stored as JSON in the `themes/` directory next to the executable (or project root in dev mode). They can be created via **Settings → Theme → Create New**, or manually:
+Theme files are stored as JSON in the `themes/` directory next to the executable (or project root in dev mode). They can be created via **Settings → Appearance → Create New**, or manually:
 
 ```json
 {
