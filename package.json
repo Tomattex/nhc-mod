@@ -3,16 +3,16 @@
   "main": "main.js",
   "private": true,
   "version": "2.2.0",
-  "manifestUrl": "https://github.com/wxyz-abcd/node-haxball-client/releases/download/latest/manifest.json",
+  "manifestUrl": "https://github.com/santycave/node-haxball-client/releases/download/latest/manifest.json",
   "packages": {
     "win": {
-      "url": "https://github.com/wxyz-abcd/node-haxball-client/releases/download/latest/node-haxball-client-win.zip"
+      "url": "https://github.com/santycave/node-haxball-client/releases/download/latest/node-haxball-client-win.zip"
     },
     "linux64": {
-      "url": "https://github.com/wxyz-abcd/node-haxball-client/releases/download/latest/node-haxball-client-linux.zip"
+      "url": "https://github.com/santycave/node-haxball-client/releases/download/latest/node-haxball-client-linux.zip"
     },
     "android": {
-      "url": "https://github.com/wxyz-abcd/node-haxball-client/releases/download/latest/node-haxball-client-android.apk"
+      "url": "https://github.com/santycave/node-haxball-client/releases/download/latest/node-haxball-client-android.apk"
     }
   },
   "type": "module",
