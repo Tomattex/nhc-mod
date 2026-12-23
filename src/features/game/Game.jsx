@@ -683,16 +683,17 @@ export default function Game({ roomRef, usingCustomAPI, roomInfo }) {
     if (rendererObj) rendererObj.targetFPS = effectiveFpsLimit({ fpsLimit, targetFPS }, monitorHz);
   }, [rendererObj, fpsLimit, targetFPS, monitorHz]);
 
-  // The HUD texts the renderer draws (FPS, input lag, network): placed as the player's HUD layout
-  // says, or as the HUD editor's while it is open (live preview). GameStateGUI does the same.
-  const { showFPS, showInputLag, showNetGraph } = player.renderer;
+  // The renderer's stats box (ping, FPS, input lag, packet loss): placed and shown as the player's
+  // HUD layout says, or as the HUD editor's while it is open (live preview). GameStateGUI does the
+  // same with the top bar.
+  const { showFPS, showInputLag, showNetGraph, showPacketLoss } = player.renderer;
   useEffect(() => {
     if (!rendererObj?.setHudLayout) return;
-    const saved = resolveHudLayout(player.hud, { showFPS, showInputLag, showNetGraph });
+    const saved = resolveHudLayout(player.hud, { showFPS, showInputLag, showNetGraph, showPacketLoss });
     const apply = () => rendererObj.setHudLayout(getHudPreview() ?? saved);
     apply();
     return subscribeHudPreview(apply);
-  }, [rendererObj, player.hud, showFPS, showInputLag, showNetGraph]);
+  }, [rendererObj, player.hud, showFPS, showInputLag, showNetGraph, showPacketLoss]);
 
   const changeScoreLimit = useCallback((value) => {
     setScoreLimit(value);

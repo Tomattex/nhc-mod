@@ -13,7 +13,8 @@ NHCmod (formerly Node Haxball Client) is a custom desktop client for [HaxBall](h
 - **Field Backgrounds** — Pick the grass field, outside the grass field, hockey field and outside the hockey field textures (built-in variants or your own pictures) and their scale in **Settings → Game view**
 - **Theme Backgrounds** — Each theme has its own page background: none, HaxBall's picture, an online image or a picture from your computer (saved and exported with the theme)
 - **Custom CSS** — Add your own CSS over the app and your theme, with live preview and .css import/export (**Settings → Appearance → Custom CSS**)
-- **Editable HUD** — Move, resize, recolor or hide the scoreboard, timer, FPS, input lag, network graph and packet loss (**Settings → Game view → Edit HUD**)
+- **Stats box** — HaxBall's own box at the bottom left of the game: `Ping: average - max` (the median and the highest of your last pings, as HaxBall shows them), `Fps`, `Input lag` (from a key or mouse press to the client drawing the frame that includes it, averaged over the last 10 presses; the screen still takes a few ms to show that frame) and `Packet loss` (pings with no answer among the last 32), over the network graph (a column per ping, red for one with no answer). Each line can be turned off in **Settings → Game view**; ping, packet loss and the graph only show in rooms you join
+- **Editable HUD** — Move, resize, fade or hide the scoreboard, the timer and the stats box (**Settings → Game view → Edit HUD**)
 - **Multi-language Support** — Localization system with language loaders
 - **Profiles** — Keep several auths, each with its own settings (nick, flag, avatar, language, theme, keys, video, sound, plugins); switch, duplicate, export and import them from the nick screen, the room list or **Settings → Account**, which shows the full public auth and keeps the private key hidden (copy, change, generate, remove)
 - **Clips** — Save the last seconds of the game as a replay with a hotkey (F8) or automatically after every goal; both can be turned on in **Settings → Clips**, where saved clips can be played again and their folder is chosen with a built-in folder browser (also for every profile at once)
@@ -171,6 +172,7 @@ nhc-mod/
 │   │   ├── game/              # In-game components
 │   │   │   ├── Game.jsx       # Main game container
 │   │   │   ├── renderer.js    # PIXI.js game renderer
+│   │   │   ├── statsView.js   # The stats box: ping, FPS, input lag, packet loss, network graph
 │   │   │   ├── gameInput.js   # Keyboard input handler
 │   │   │   └── components/    # Game UI (ChatBox, GameCanvas, GameStateGUI)
 │   │   ├── rooms/             # Room management

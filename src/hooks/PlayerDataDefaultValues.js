@@ -55,9 +55,12 @@ export default {
       showTeamColors: true,
       showAvatars: true,
       showChatIndicators: true,
+      // The lines of the stats box at the bottom left of the game (see src/features/game/statsView.js):
+      // FPS, input lag, ping with the network graph, and packet loss.
       showFPS: true,
       showInputLag: true,
       showNetGraph: true,
+      showPacketLoss: true,
       // FPS limit: "monitor" (the refresh rate of the monitor the window is on), "unlimited" or
       // "custom" (targetFPS). See utils/refreshRate.js.
       fpsLimit: "monitor",
@@ -75,9 +78,10 @@ export default {
       extrapolationCache: true,
       playerAvatarTexturePath: null
     },
-    // In-game HUD layout, arranged in Settings > Video > Edit HUD (see src/features/game/hudLayout.js):
-    // elements: { [element]: { visible, inBar, anchor, x, y, scale, opacity, color } }. Empty: the
-    // classic layout. FPS, input lag and network graph are shown or hidden by renderer.show*.
+    // In-game HUD layout, arranged in Settings > Game view > Edit HUD (see
+    // src/features/game/hudLayout.js): elements: { scoreboard, timer, stats: { visible, inBar,
+    // anchor, x, y, scale, opacity } }. Empty: the classic layout. The lines of the stats box are
+    // shown or hidden by renderer.show*.
     hud: {
       elements: {},
     },
