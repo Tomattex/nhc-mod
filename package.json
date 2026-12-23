@@ -43,9 +43,7 @@
   "dependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",
-    "adm-zip": "^0.6.0",
-    "axios": "^1.7.2",
-    "del": "^7.1.0",
+    "adm-zip": "^0.6.1",
     "json5": "^2.2.3",
     "node-haxball": "2.3.0",
     "pako": "^3.0.3",
