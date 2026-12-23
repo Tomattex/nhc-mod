@@ -169,7 +169,7 @@ test('each run writes its own log; debug mode is saved and --debug forces it', (
   s1.markClean();
   s1.dispose();
   const text = fs.readFileSync(s1.paths.logFile, 'utf8');
-  assert.match(text, /^=== Node HaxBall Client 9\.9\.9: run started /);
+  assert.match(text, /^=== NHCmod 9\.9\.9: run started /);
   assert.doesNotMatch(text, /not written/);
   assert.match(text, /INFO {2}\[test\] written/);
   assert.match(text, /DEBUG \[test\] now written/);

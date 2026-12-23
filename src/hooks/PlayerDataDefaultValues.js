@@ -13,7 +13,7 @@ export default {
     // enabled: keep them in memory and save one with the hotkey or the in-game button;
     // autoGoal: save one after every goal (keeps the buffer running even when enabled is off);
     // seconds: clip length (5-120); goalDelay: seconds kept after a goal (0-10);
-    // hotkey: KeyboardEvent.code values; folder: desktop folder ("" = Documents/Haxball Clips).
+    // hotkey: KeyboardEvent.code values; folder: desktop folder ("" = Documents/NHCmod Clips).
     clips: {
       enabled: false,
       autoGoal: false,

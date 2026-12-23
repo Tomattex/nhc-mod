@@ -15,7 +15,7 @@ import { MAX_PACKAGE_BYTES, MAX_REDIRECTS, checkInstallTarget, checkManifest, is
 let platform = process.platform;
 platform = /^win/.test(platform) ? 'win' : /^darwin/.test(platform) ? 'mac' : 'linux' + (process.arch == 'ia32' ? '32' : '64');
 
-const USER_AGENT = "node-haxball-client-updater";
+const USER_AGENT = "NHCmod-updater";
 
 function fetchManifest(url, redirectsLeft = MAX_REDIRECTS) {
   return new Promise((resolve, reject) => {
@@ -556,6 +556,23 @@ function copyAppDir(from, to, cb) {
     .catch((err) => cb(err));
 }
 
+// Windows: the executable of the app's old name (node-haxball-client.exe), left in the folder by
+// the first update to NHCmod, is replaced by a copy of the new one, so shortcuts and pinned
+// taskbar icons made for it keep starting the app (an NW.js executable must match its nw.dll).
+// Linux ships a launcher script with the old name instead (scripts/legacy-launcher.sh).
+const LEGACY_EXECUTABLES = ['node-haxball-client.exe'];
+function refreshLegacyExecutables(dir, execName) {
+  for (const name of LEGACY_EXECUTABLES) {
+    const legacy = path.join(dir, name);
+    if (name === execName || !fs.existsSync(legacy)) continue;
+    try {
+      fs.copyFileSync(path.join(dir, execName), legacy);
+    } catch (err) {
+      console.error(`Could not update ${name}:`, err.message);
+    }
+  }
+}
+
 // The new version is copied over the installed one, without deleting anything first: the install
 // folder may hold the player's own files (themes, resolutions.json), or other files when the zip
 // was unpacked into a folder like Downloads. checkInstallTarget refuses folders that are not an
@@ -582,6 +599,7 @@ var pInstall = {
     (function tryCopy() {
       copyAppDir(self.getAppPath(), to, function (err) {
         if (err && --triesLeft > 0) return setTimeout(tryCopy, 200);
+        if (!err) refreshLegacyExecutables(to, path.basename(process.execPath));
         cb(err);
       });
     })();

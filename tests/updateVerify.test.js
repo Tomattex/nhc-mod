@@ -93,13 +93,13 @@ test("an update is only installed into a folder holding the app", () => {
 test("the release manifest gets each package's sha256 and size, and is signed when there is a key", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nhc-release-"));
   try {
-    fs.writeFileSync(path.join(dir, "node-haxball-client-win.zip"), "abc");
+    fs.writeFileSync(path.join(dir, "nhcmod-win.zip"), "abc");
     const base = { name: "app", version: "1.0.0", packages: { win: { url: "https://github.com/x" }, linux64: { url: "https://github.com/y" } } };
     const withSums = await withChecksums(base, dir);
     assert.deepEqual(withSums.packages.win, { url: "https://github.com/x", size: 3, sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" });
     // A package that is not in the release keeps no checksum.
     assert.deepEqual(withSums.packages.linux64, { url: "https://github.com/y" });
-    assert.equal(await sha256File(path.join(dir, "node-haxball-client-win.zip")), withSums.packages.win.sha256);
+    assert.equal(await sha256File(path.join(dir, "nhcmod-win.zip")), withSums.packages.win.sha256);
 
     const { publicKey, privateKey } = generateSigningKeys();
     assert.equal(isManifestSigned(signedIfKey(withSums, {}, privateKey), publicKey), true);

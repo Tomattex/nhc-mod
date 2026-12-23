@@ -1,6 +1,6 @@
-# node-haxball-client
+# NHCmod
 
-A custom desktop client for [HaxBall](https://www.haxball.com/) built with React, Vite, and NW.js. It uses the [node-haxball](https://github.com/wxyz-abcd/node-haxball) library and provides a fully featured UI with extended capabilities beyond the original web client.
+NHCmod (formerly Node Haxball Client) is a custom desktop client for [HaxBall](https://www.haxball.com/) built with React, Vite, and NW.js. It uses the [node-haxball](https://github.com/wxyz-abcd/node-haxball) library and provides a fully featured UI with extended capabilities beyond the original web client.
 
 ## Features
 
@@ -34,10 +34,14 @@ The client includes a custom PIXI.js renderer that supports both WebGL and the n
 
 ## Installation
 
-1. Go to the [Releases](https://github.com/wxyz-abcd/node-haxball-client/releases) page.
-2. Download the latest `.zip` file for your platform (Windows or Linux).
+1. Go to the [Releases](https://github.com/santycave/nhc-mod/releases) page.
+2. Download the latest `.zip` file for your platform: `nhcmod-win.zip` (Windows) or `nhcmod-linux.zip` (Linux).
 3. Extract the contents to a folder.
-4. Run `node-haxball-client.exe` (Windows) or `node-haxball-client` (Linux).
+4. Run `nhcmod.exe` (Windows) or `nhcmod` (Linux).
+
+### Coming from Node Haxball Client
+
+Installed copies of Node Haxball Client update to NHCmod by themselves. On its first start NHCmod brings over everything of the old app: profiles and settings, custom sounds, avatars, field pictures, saved stadiums, plugins and the clips in `Documents/Haxball Clips` (now `Documents/NHCmod Clips`). The old data is only read, never changed or deleted. The old executable name keeps working too (`node-haxball-client.exe` is kept as a copy of `nhcmod.exe`; on Linux `node-haxball-client` is a launcher), so existing shortcuts still start the app.
 
 ## Development
 
@@ -53,8 +57,8 @@ If you want to contribute or build from source:
 
 ```bash
 # Clone the repository
-git clone https://github.com/wxyz-abcd/node-haxball-client.git
-cd node-haxball-client
+git clone https://github.com/santycave/nhc-mod.git
+cd nhc-mod
 
 # Install dependencies
 npm install
@@ -88,7 +92,7 @@ npm run dist:linux
 npm run dist:all
 ```
 
-Output goes to `../node-haxball-client-out/win` or `../node-haxball-client-out/linux`.
+Output goes to `../nhcmod-out/win` or `../nhcmod-out/linux`. Builds need the logo at `public/applogo.png`: `npm run icons` (run by the dist scripts) makes the Windows executable's `.ico` (16 to 256 px) from it, and `node scripts/icons.js --android` (run by `android:sync`) the Android launcher icons; the window, taskbar and favicon use the PNG itself.
 
 ### Zipped releases
 
@@ -100,7 +104,13 @@ npm run zip:win
 npm run zip:linux
 ```
 
-Creates a `.zip` archive in `../node-haxball-client-out/`.
+Creates `nhcmod-win.zip` or `nhcmod-linux.zip` in `../nhcmod-out/`.
+
+### Releases and update signing
+
+Pushing a `v<version>` tag runs `.github/workflows/release.yml`: it builds both zips and publishes them, with `manifest.json` (version, package URLs, executable names and each zip's sha256 and size), to the `latest` release the installed apps read.
+
+The updater only installs a zip that matches the manifest's sha256. To also make sure the manifest itself comes from you, sign it: run `node scripts/release-manifest.js keygen` once (it puts the public key in `package.json` as `updateKey` and writes the private key to `../nhcmod-update-signing-key.txt`), store that private key as the repository secret `UPDATE_SIGNING_KEY`, keep a copy offline and delete the file. From then on every release must be signed (the workflow fails without the secret) and apps with the key refuse unsigned manifests.
 
 ### Android release
 
@@ -108,20 +118,20 @@ Creates a `.zip` archive in `../node-haxball-client-out/`.
 npm run android:release
 ```
 
-Builds the signed APK at `../node-haxball-client-out/node-haxball-client-android.apk`. Its version comes from `package.json` (`1.2.3` → versionCode `10203`).
+Builds the signed APK at `../nhcmod-out/nhcmod-android.apk`. Its version comes from `package.json` (`1.2.3` → versionCode `10203`).
 
 Signing: `android/app/build.gradle` reads `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) from `HAXBALL_KEYSTORE_PROPERTIES`, `android/keystore.properties` or `../android-signing/keystore.properties`. **Every release must be signed with the same key**: Android refuses an update signed with another one. Never commit the key.
 
 In-app updates: on start the Android app reads the release manifest (`manifestUrl` in `package.json`) and, if its `version` is newer, offers the APK at `packages.android.url`. To publish one, upload the APK to the release and make sure the manifest has:
 
 ```json
-"android": { "url": "https://github.com/wxyz-abcd/node-haxball-client/releases/download/latest/node-haxball-client-android.apk" }
+"android": { "url": "https://github.com/santycave/nhc-mod/releases/download/latest/nhcmod-android.apk" }
 ```
 
 ## Project Structure
 
 ```
-node-haxball-client/
+nhc-mod/
 ├── main.js                    # NW.js entry point (loads API, starts the debug log, opens window)
 ├── debug/                     # Log files, crash reports and crash dump reading (runs in main.js)
 ├── index.html                 # HTML shell
@@ -214,7 +224,7 @@ See `src/themes/themes.js` for the full list of available CSS variables.
 
 ### Logs, crash reports and debug mode
 
-Everything is in **Settings → Debug** (the **Open folder** button opens it). On Windows the folder is `%LOCALAPPDATA%\node-haxball-client\User Data\Debug` (Linux: `~/.config/node-haxball-client/Debug`), useful when the client does not even open:
+Everything is in **Settings → Debug** (the **Open folder** button opens it). On Windows the folder is `%LOCALAPPDATA%\nhcmod\User Data\Debug` (Linux: `~/.config/nhcmod/Debug`), useful when the client does not even open:
 
 - `logs/` — one `.log` per run (the last 15): versions, Windows, CPU, RAM, GPU, the pages visited, rooms joined, created and left (and why they closed), the game renderer (WebGPU or WebGL and its adapter), GPU contexts lost, freezes of 3 seconds or more, warnings and every uncaught error with its stack. Without debug mode, from "info" up.
 - `crashes/<date>/` — one folder per crash (the last 10): `report.txt` (what happened, the system, the screen and room, the relevant settings and the last 300 log lines), `log.txt` (the whole run) and the `.dmp` crash dumps Chromium wrote.

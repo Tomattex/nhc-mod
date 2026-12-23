@@ -4,18 +4,28 @@ const WebSocket = require("ws");
 const initAPI = require("node-haxball");
 const Updater = require("./updater/updater.js").default || require("./updater/updater.js");
 const { createDebugSession } = require("./debug/debugSession.js");
+const { LEGACY_EXPORT_FLAG, exportLegacyData, migrateLegacyData } = require("./updater/legacyData.js");
+
+// The hidden instance that reads the data of Node Haxball Client (the app's old name) for NHCmod's
+// first start, on the old data folder (updater/legacyData.js): it only does that, and quits.
+const legacyExportArg = nw.App.argv.find((a) => a.startsWith(LEGACY_EXPORT_FLAG));
+if (legacyExportArg) {
+  exportLegacyData({ nw, file: legacyExportArg.slice(LEGACY_EXPORT_FLAG.length) }).finally(() => nw.App.quit());
+}
 
 // The log and crash reports (debug/debugSession.js), started before anything else so they also
 // see the update check. In <user data>/Debug; the window gets it as window.nhcDebug.
 let debugSession = null;
 try {
-  debugSession = createDebugSession({
-    userDataDir: path.dirname(nw.App.dataPath),
-    appVersion: nw.App.manifest.version,
-    argv: nw.App.argv,
-  });
-  debugSession.attachProcess(process);
-  debugSession.attachWindow(window);
+  if (!legacyExportArg) {
+    debugSession = createDebugSession({
+      userDataDir: path.dirname(nw.App.dataPath),
+      appVersion: nw.App.manifest.version,
+      argv: nw.App.argv,
+    });
+    debugSession.attachProcess(process);
+    debugSession.attachWindow(window);
+  }
 } catch (e) {
   console.error("Could not start the debug log:", e);
 }
@@ -58,7 +68,14 @@ if (isDev) {
   document.head.appendChild(e);
 }
 
+// Data brought from the app's old name before the window first reads it (updater/legacyData.js).
+let legacyDataReady = Promise.resolve();
+
 function openMainWindow() {
+  legacyDataReady.then(openMainWindowNow);
+}
+
+function openMainWindowNow() {
   debugSession?.info("app", `Opening the main window (${openPath})`);
   nw.Window.open(openPath, {}, function(win) {
     guardWindow(win);
@@ -176,7 +193,9 @@ function showUpdateProgress(remoteManifest) {
 
 const updater = new Updater(nw.App.manifest);
 
-if (updateInstallArg) {
+if (legacyExportArg) {
+  // only the export (top of this file)
+} else if (updateInstallArg) {
   const targetPath = updateInstallArg.slice(UPDATE_INSTALL_FLAG.length);
 
   updater.install(targetPath, (installErr) => {
@@ -197,6 +216,7 @@ if (updateInstallArg) {
     });
   });
 } else {
+  if (!isDev) legacyDataReady = migrateLegacyData({ nw, log: (message) => debugSession?.info("migrate", message) });
   updater.checkNewVersion((err, newerVersionExists, remoteManifest) => {
     if (err) {
       console.error("Error checking for updates:", err.message);

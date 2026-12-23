@@ -19,19 +19,28 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { generateSigningKeys, sha256File, signManifest } from "../updater/verify.js";
 
-// The file names the published updaters download: never change them, or installed apps stop updating.
+// Installed apps read RELEASE_TAG/manifest.json (manifestUrl in their package.json, fixed in every
+// install: the tag and that file name must never change) and download the files the manifest
+// names. So the package names can change, as they did from node-haxball-client-*.zip to
+// nhcmod-*.zip; apps of the old repository name are redirected here by GitHub.
 export const RELEASE_TAG = "latest";
 export const ASSETS = {
-  win: "node-haxball-client-win.zip",
-  linux64: "node-haxball-client-linux.zip",
-  android: "node-haxball-client-android.apk",
+  win: "nhcmod-win.zip",
+  linux64: "nhcmod-linux.zip",
+  android: "nhcmod-android.apk",
 };
+// The executable in each package. Apps up to 2.2.1 started "<manifest name>.exe" when the
+// manifest had none (updater/updater.js), so it is always given.
+export const EXEC_PATHS = { win: "nhcmod.exe", linux64: "nhcmod" };
 
 const releaseUrl = (repo, file) => `https://github.com/${repo}/releases/download/${RELEASE_TAG}/${file}`;
 
 export function withRepo(pkg, repo) {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error(`Invalid repository: ${repo}`);
-  const packages = Object.fromEntries(Object.entries(ASSETS).map(([platform, file]) => [platform, { url: releaseUrl(repo, file) }]));
+  const packages = Object.fromEntries(Object.entries(ASSETS).map(([platform, file]) => [
+    platform,
+    { url: releaseUrl(repo, file), ...(EXEC_PATHS[platform] ? { execPath: EXEC_PATHS[platform] } : {}) },
+  ]));
   return { ...pkg, manifestUrl: releaseUrl(repo, "manifest.json"), packages };
 }
 
