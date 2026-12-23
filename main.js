@@ -200,6 +200,7 @@ if (updateInstallArg) {
   updater.checkNewVersion((err, newerVersionExists, remoteManifest) => {
     if (err) {
       console.error("Error checking for updates:", err.message);
+      debugSession?.warn("update", `Update check failed: ${err.message}`);
       openMainWindow();
       return;
     }

@@ -83,6 +83,9 @@ jobs:
           path: release
           merge-multiple: true
       - name: Manifest
+        env:
+          # Signs manifest.json (updater/verify.js); required once package.json has "updateKey".
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
         run: |
           node scripts/release-manifest.js set-repo "$GITHUB_REPOSITORY"
           node scripts/release-manifest.js manifest release/manifest.json
