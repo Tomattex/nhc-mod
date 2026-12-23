@@ -2071,6 +2071,43 @@ th {
     background-color: var(--autocomplete-selected)
 }
 
+/* Chat commands (typing "/"): the usage, a host/admin tag and the description, cut to the chat's width */
+.chatbox-view-contents>.autocompletebox.commands {
+    max-width: calc(100% - 10px)
+}
+
+.chatbox-view-contents>.autocompletebox>div.command {
+    padding-right: 10px;
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
+/* Only how to use the command being written: nothing to pick */
+.chatbox-view-contents>.autocompletebox>div.hint {
+    background-color: transparent;
+    cursor: default
+}
+
+.chatbox-view-contents>.autocompletebox>div.unavailable {
+    opacity: .5
+}
+
+.autocompletebox .command-tag {
+    margin-left: 6px;
+    padding: 0 4px;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    font-size: 10px;
+    line-height: 14px;
+    text-transform: uppercase;
+    vertical-align: 1px
+}
+
+.autocompletebox .command-description {
+    margin-left: 8px;
+    opacity: .65
+}
+
 .chatbox-view-contents>.input {
     display: flex;
     flex-direction: row;
