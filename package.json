@@ -38,8 +38,8 @@
     "transparent": true,
     "frame": true
   },
-  "chromium-args": "--allow-file-access-from-files --disable-web-security --disable-frame-rate-limit --disable-gpu-vsync --force-gpu-rasterization --ignore-gpu-blocklist --enable-zero-copy --force_high_performance_gpu",
-  "node-remote": "<all_urls>",
+  "chromium-args": "--disable-frame-rate-limit --disable-gpu-vsync --force-gpu-rasterization --ignore-gpu-blocklist --enable-zero-copy --force_high_performance_gpu",
+  "node-remote": "http://localhost:5173/*",
   "dependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",

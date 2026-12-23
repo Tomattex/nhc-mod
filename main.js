@@ -26,8 +26,28 @@ function quitApp(reason) {
   nw.App.quit();
 }
 
-const isDev = nw.App.argv.includes("development");
+// Dev mode loads the app from the Vite server, which gets Node ("node-remote" in package.json): only
+// from the NW.js of node_modules (npm run dev), never in a built app, whatever its arguments.
+const isDev = nw.App.argv.includes("development") && /[\\/]node_modules[\\/]nw[\\/]/.test(process.execPath);
 const openPath = isDev ? "http://localhost:5173" : "dist/index.html";
+
+// Only the app's own pages may load in its windows (remote pages get no Node now, but the player
+// would take them for the client). Links that would open a window go to the system's browser, and
+// links never take a window to another site; NW.js does not report navigations made by scripts,
+// src/main.jsx stops those.
+const isAppUrl = (url) => url.startsWith(`${location.protocol}//${location.host}/`) || (isDev && url.startsWith("http://localhost:5173/"));
+function guardWindow(win) {
+  win.on("new-win-policy", (frame, url, policy) => {
+    policy.ignore();
+    if (/^https?:\/\//i.test(url)) nw.Shell.openExternal(url);
+  });
+  win.on("navigation", (frame, url, policy) => {
+    // frame: an iframe of the page (the captcha's), which may load other sites.
+    if (frame || isAppUrl(url)) return;
+    policy.ignore();
+    debugSession?.warn("window", `Blocked a navigation to ${url}`);
+  });
+}
 
 const UPDATE_INSTALL_FLAG = "--update-install=";
 const updateInstallArg = nw.App.argv.find((a) => a.startsWith(UPDATE_INSTALL_FLAG));
@@ -41,6 +61,7 @@ if (isDev) {
 function openMainWindow() {
   debugSession?.info("app", `Opening the main window (${openPath})`);
   nw.Window.open(openPath, {}, function(win) {
+    guardWindow(win);
     const w = win.window;
     if (debugSession) {
       // Before initAPI: node-haxball logs through this window's console.
@@ -84,6 +105,7 @@ function showUpdatePrompt(remoteManifest) {
     show: true,
     position: 'center'
   }, function (promptWin) {
+    guardWindow(promptWin);
     // Closed without an answer, no window is left and the app ends.
     let answered = false;
     promptWin.window.addEventListener('pagehide', () => {
@@ -115,6 +137,7 @@ function showUpdateProgress(remoteManifest) {
     frame: true,
     position: 'center'
   }, async function (progressWin) {
+    guardWindow(progressWin);
     progressWin.window.addEventListener('pagehide', () => {
       debugSession?.markClean("the update window was closed");
     });
