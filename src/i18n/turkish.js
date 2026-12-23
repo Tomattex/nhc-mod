@@ -1099,4 +1099,8 @@ export default {
   "Copy error": "Hatayı kopyala",
   "The client closed unexpectedly": "İstemci beklenmedik şekilde kapandı",
   "A crash report was saved. If it happens again, save a debug report and send it to whoever gave you the client.": "Bir çökme raporu kaydedildi. Tekrar olursa bir hata ayıklama raporu kaydedip istemciyi size veren kişiye gönderin.",
+  "Run this script?": "Bu betik çalıştırılsın mı?",
+  "Room scripts run inside the client with full access to your computer: your files, your programs and the auth keys of your profiles. They are not in a sandbox like haxball.com's. This script is new or changed since you last ran it: only run it if you wrote it or trust whoever gave it to you.": "Oda betikleri istemcinin içinde bilgisayarına tam erişimle çalışır: dosyaların, programların ve profillerinin kimlik anahtarları. haxball.com'daki gibi yalıtılmış değildir. Bu betik yeni ya da son çalıştırmandan beri değişmiş: yalnızca kendin yazdıysan ya da sana vereni tanıyorsan çalıştır.",
+  "Run it": "Çalıştır",
+  "Scripts run with full access to your computer (not in a sandbox like haxball.com's): only use the ones you wrote or trust.": "Betikler bilgisayarına tam erişimle çalışır (haxball.com'daki gibi yalıtılmış değildir): yalnızca kendi yazdıklarını ya da güvendiklerini kullan.",
 };

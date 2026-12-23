@@ -1099,4 +1099,8 @@ export default {
   "Copy error": "Copiar error",
   "The client closed unexpectedly": "El cliente se cerró de golpe",
   "A crash report was saved. If it happens again, save a debug report and send it to whoever gave you the client.": "Se guardó un reporte del crasheo. Si vuelve a pasar, guardá un reporte de debug y mandáselo a quien te pasó el cliente.",
+  "Run this script?": "¿Ejecutar este script?",
+  "Room scripts run inside the client with full access to your computer: your files, your programs and the auth keys of your profiles. They are not in a sandbox like haxball.com's. This script is new or changed since you last ran it: only run it if you wrote it or trust whoever gave it to you.": "Los scripts de sala corren dentro del cliente con acceso total a tu computadora: tus archivos, tus programas y las claves de autenticación de tus perfiles. No están aislados como en haxball.com. Este script es nuevo o cambió desde la última vez que lo ejecutaste: ejecutalo solo si lo escribiste vos o si confiás en quien te lo pasó.",
+  "Run it": "Ejecutarlo",
+  "Scripts run with full access to your computer (not in a sandbox like haxball.com's): only use the ones you wrote or trust.": "Los scripts corren con acceso total a tu computadora (no están aislados como en haxball.com): usá solo los que escribiste vos o en los que confiás.",
 };
