@@ -1,4 +1,7 @@
 export default {
+    // Which one-time updates of older settings this profile already had (settingsMigration.js):
+    // a new profile starts with the current defaults, so with all of them.
+    settingsVersion: 1,
     name: null,
     authKey: null,
     geo: null,
