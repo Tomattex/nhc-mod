@@ -30,6 +30,8 @@ import { wantsTouchControls } from "../../platform/index.js";
 import { getRoomSession } from './roomSession.js';
 import { getStadiumStore } from "../stadiums/stadiumLibrary.js";
 import { resolveHudLayout } from "./hudLayout.js";
+import { effectiveFpsLimit } from "../../utils/refreshRate.js";
+import { useMonitorRefreshRate } from "../../hooks/useMonitorRefreshRate.js";
 import { getHudPreview, subscribeHudPreview } from "./hudPreview.js";
 import { t, useT } from "../../i18n/index.js";
 import { useClips } from "../clips/useClips.js";
@@ -673,6 +675,13 @@ export default function Game({ roomRef, usingCustomAPI, roomInfo }) {
   useEffect(() => {
     keysHandlerRef.current?.setKeys(player.keys);
   }, [player.keys]);
+
+  // The FPS limit follows the settings and the monitor the window is on, also during a game.
+  const { hz: monitorHz } = useMonitorRefreshRate();
+  const { fpsLimit, targetFPS } = player.renderer;
+  useEffect(() => {
+    if (rendererObj) rendererObj.targetFPS = effectiveFpsLimit({ fpsLimit, targetFPS }, monitorHz);
+  }, [rendererObj, fpsLimit, targetFPS, monitorHz]);
 
   // The HUD texts the renderer draws (FPS, input lag, network): placed as the player's HUD layout
   // says, or as the HUD editor's while it is open (live preview). GameStateGUI does the same.

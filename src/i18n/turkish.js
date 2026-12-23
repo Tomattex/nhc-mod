@@ -1128,4 +1128,10 @@ export default {
   "Room scripts run inside the client with full access to your computer: your files, your programs and the auth keys of your profiles. They are not in a sandbox like haxball.com's. This script is new or changed since you last ran it: only run it if you wrote it or trust whoever gave it to you.": "Oda betikleri istemcinin içinde bilgisayarına tam erişimle çalışır: dosyaların, programların ve profillerinin kimlik anahtarları. haxball.com'daki gibi yalıtılmış değildir. Bu betik yeni ya da son çalıştırmandan beri değişmiş: yalnızca kendin yazdıysan ya da sana vereni tanıyorsan çalıştır.",
   "Run it": "Çalıştır",
   "Scripts run with full access to your computer (not in a sandbox like haxball.com's): only use the ones you wrote or trust.": "Betikler bilgisayarına tam erişimle çalışır (haxball.com'daki gibi yalıtılmış değildir): yalnızca kendi yazdıklarını ya da güvendiklerini kullan.",
+  "FPS limit": "FPS sınırı",
+  "Monitor refresh rate ({hz} Hz)": "Monitör yenileme hızı ({hz} Hz)",
+  "Monitor refresh rate (unknown, {hz})": "Monitör yenileme hızı (bilinmiyor, {hz})",
+  "Unlimited": "Sınırsız",
+  "Custom FPS limit (0 = unlimited)": "Özel FPS sınırı (0 = sınırsız)",
+  "Draws a frame as soon as you press a game key, instead of waiting for the next one of the FPS limit, so the key reaches the screen sooner (about half a frame). It helps at 144 and 240 Hz too. With a limit far below your monitor's rate the extra frames make the motion less even. No effect without an FPS limit.": "Bir oyun tuşuna bastığın anda, FPS sınırının bir sonraki karesini beklemeden bir kare çizer; böylece tuş ekrana daha erken yansır (yaklaşık yarım kare). 144 ve 240 Hz'de de işe yarar. Monitörünün hızının çok altında bir sınırla fazladan kareler hareketi daha az düzgün yapar. FPS sınırı yoksa etkisi yoktur.",
 };

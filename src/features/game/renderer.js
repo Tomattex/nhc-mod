@@ -2356,15 +2356,30 @@ export default function(API, params){
     _scheduleNextTick();
   }
 
+  // A frame right away, inside the key's own event, instead of on the loop's next turn: that turn
+  // came after whatever else was queued on the main thread (~0.5 ms measured). The loop goes on
+  // from here, its next frame one interval later.
   function _requestImmediateRender() {
-    if (!isLoopRunning)
+    if (!isLoopRunning || renderFromCustomLoop)
       return;
-    forceImmediateRender = true;
     if (customLoopId != null) {
       clearTimeout(customLoopId);
       customLoopId = null;
     }
-    _postToLoop();
+    renderFromCustomLoop = true;
+    const renderResult = _doRender();
+    renderFromCustomLoop = false;
+    if (renderResult === RenderResult.rendered) {
+      forceImmediateRender = false;
+      if (thisRenderer.targetFPS > 0)
+        targetFrameTime = performance.now() + 1000 / thisRenderer.targetFPS;
+    } else {
+      // WebGPU busy with earlier frames (the loop restarts when they are done) or nothing to draw:
+      // the loop draws it as soon as it can, past the FPS limit.
+      forceImmediateRender = true;
+    }
+    if (renderResult !== RenderResult.blocked)
+      _postToLoop();
   }
 
   function _startCustomLoop() {

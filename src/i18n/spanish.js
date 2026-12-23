@@ -1128,4 +1128,10 @@ export default {
   "Room scripts run inside the client with full access to your computer: your files, your programs and the auth keys of your profiles. They are not in a sandbox like haxball.com's. This script is new or changed since you last ran it: only run it if you wrote it or trust whoever gave it to you.": "Los scripts de sala corren dentro del cliente con acceso total a tu computadora: tus archivos, tus programas y las claves de autenticación de tus perfiles. No están aislados como en haxball.com. Este script es nuevo o cambió desde la última vez que lo ejecutaste: ejecutalo solo si lo escribiste vos o si confiás en quien te lo pasó.",
   "Run it": "Ejecutarlo",
   "Scripts run with full access to your computer (not in a sandbox like haxball.com's): only use the ones you wrote or trust.": "Los scripts corren con acceso total a tu computadora (no están aislados como en haxball.com): usá solo los que escribiste vos o en los que confiás.",
+  "FPS limit": "Límite de FPS",
+  "Monitor refresh rate ({hz} Hz)": "Frecuencia del monitor ({hz} Hz)",
+  "Monitor refresh rate (unknown, {hz})": "Frecuencia del monitor (desconocida, {hz})",
+  "Unlimited": "Sin límite",
+  "Custom FPS limit (0 = unlimited)": "Límite de FPS propio (0 = sin límite)",
+  "Draws a frame as soon as you press a game key, instead of waiting for the next one of the FPS limit, so the key reaches the screen sooner (about half a frame). It helps at 144 and 240 Hz too. With a limit far below your monitor's rate the extra frames make the motion less even. No effect without an FPS limit.": "Dibuja un frame apenas apretás una tecla del juego, en vez de esperar el próximo del límite de FPS, así la tecla llega antes a la pantalla (más o menos medio frame). También sirve a 144 y 240 Hz. Con un límite muy por debajo de la frecuencia de tu monitor, los frames de más hacen el movimiento menos parejo. Sin límite de FPS no hace nada.",
 };

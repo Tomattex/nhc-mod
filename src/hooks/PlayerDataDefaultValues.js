@@ -55,7 +55,10 @@ export default {
       showFPS: true,
       showInputLag: true,
       showNetGraph: true,
-      targetFPS: 80,
+      // FPS limit: "monitor" (the refresh rate of the monitor the window is on), "unlimited" or
+      // "custom" (targetFPS). See utils/refreshRate.js.
+      fpsLimit: "monitor",
+      targetFPS: 144,
       // "windowed" or "fullscreen" (older "borderless"/"exclusive" are fullscreen, see utils/resolutions.js).
       displayMode: 'windowed',
       // Renderer resolution: the game is drawn at this size ("1280x720") and stretched to the game
@@ -64,7 +67,8 @@ export default {
       // Size of the desktop window in windowed mode; "native" = maximized.
       windowResolution: 'native',
       zoomCoeff: 1.0,
-      immediateRender: false,
+      // Draw a frame as soon as a game key is pressed, without waiting for the FPS limit.
+      immediateRender: true,
       extrapolationCache: true,
       playerAvatarTexturePath: null
     },
