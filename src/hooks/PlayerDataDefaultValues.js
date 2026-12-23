@@ -156,23 +156,16 @@ export default {
     },
 
     // Discord Rich Presence (src/features/discord, desktop only): what your Discord profile shows
-    // while you use the client. clientId: the Discord application whose name Discord shows (none:
-    // presence off); largeImage/smallImage: an image of that application (its asset key) or an
-    // https URL, with their hover texts; details/state: own texts for the two lines shown while in
-    // a room ("" = the client's), with {room}, {players}, {max}, {score} and {status}.
+    // while you use the client, under NHCmod's own Discord application. largeImage: an https link
+    // to an image of your own ("" = NHCmod's logo). Older versions also saved clientId, smallImage,
+    // smallText, largeText, details and state: they are ignored now (see normalizeDiscordSettings).
     discord: {
-      enabled: false,
-      clientId: "",
+      enabled: true,
       largeImage: "",
-      largeText: "",
-      smallImage: "",
-      smallText: "",
       showRoomName: true,
       showPlayers: true,
       showElapsed: true,
       showScore: true,
       showJoinButton: false,
-      details: "",
-      state: "",
     },
 }
