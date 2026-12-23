@@ -16,8 +16,9 @@ const INVALID_CLIENT_ID = 4000; // close code Discord answers a handshake with a
 // "error" (status.message). A connected status may carry `error`: Discord refused the last activity.
 //
 // net: Node's net module; platform/env: process.platform and process.env (where the IPC socket
-// is); pid: this process, which Discord links the activity to. timers/now: for tests.
-export function createDiscordClient({ net, platform, env, pid = null, timers = globalThis, now = () => Date.now() }) {
+// is); pid: this process, which Discord links the activity to. fs/uid: Node's fs and this user's
+// id, to skip sockets someone else made (Linux, macOS); timers/now: for tests.
+export function createDiscordClient({ net, fs = null, uid = null, platform, env, pid = null, timers = globalThis, now = () => Date.now() }) {
   let enabled = false;
   let socket = null; // the connected socket (also during the handshake)
   let ready = false; // Discord answered the handshake: activities can be sent
@@ -127,7 +128,8 @@ export function createDiscordClient({ net, platform, env, pid = null, timers = g
 
   function attach(connected, gen) {
     socket = connected;
-    const decode = createFrameDecoder((frame) => onFrame(frame, gen));
+    // Not Discord (a frame far bigger than Discord sends): drop the connection.
+    const decode = createFrameDecoder((frame) => onFrame(frame, gen), () => connected.destroy());
     connected.on("data", (chunk) => {
       if (gen === generation) decode(chunk);
     });
@@ -141,6 +143,15 @@ export function createDiscordClient({ net, platform, env, pid = null, timers = g
       scheduleRetry();
     });
     write(OP.HANDSHAKE, { v: 1, client_id: DISCORD_CLIENT_ID });
+  }
+
+  function ownedByMe(file) {
+    if (platform === "win32" || !fs || uid == null) return true;
+    try {
+      return fs.statSync(file).uid === uid;
+    } catch {
+      return false; // not there: nothing to connect to
+    }
   }
 
   // Tries every place Discord may listen at, one after the other.
@@ -157,6 +168,12 @@ export function createDiscordClient({ net, platform, env, pid = null, timers = g
       if (i >= paths.length) {
         setStatus({ code: "not-found" });
         scheduleRetry();
+        return;
+      }
+      // In a shared folder like /tmp, another user of the computer could make a socket where
+      // Discord's goes and read the presence: only this user's are used.
+      if (!ownedByMe(paths[i])) {
+        tryPath(i + 1);
         return;
       }
       let candidate;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { OP, createFrameDecoder, encodeFrame, ipcPaths } from '../src/features/discord/ipc.js';
+import { MAX_FRAME_BYTES, OP, createFrameDecoder, encodeFrame, ipcPaths } from '../src/features/discord/ipc.js';
 import {
   buildActivity, describeRoom, isValidImageUrl, normalizeDiscordSettings, presenceScreen, roomIdFromLink,
 } from '../src/features/discord/activity.js';
@@ -256,4 +256,41 @@ test('client: Discord not running, and an application Discord refuses', async ()
   await tick();
   assert.equal(net2.sockets.length, 2);
   assert.equal(net2.sockets[1].written[0].data.client_id, DISCORD_CLIENT_ID);
+});
+
+test('the decoder refuses a frame bigger than Discord ever sends, and stops there', () => {
+  const frames = [];
+  let invalid = 0;
+  const push = createFrameDecoder((frame) => frames.push(frame), () => invalid++);
+  const header = new Uint8Array(8);
+  new DataView(header.buffer).setInt32(0, OP.FRAME, true);
+  new DataView(header.buffer).setInt32(4, MAX_FRAME_BYTES + 1, true);
+  push(header);
+  assert.equal(invalid, 1);
+  push(encodeFrame(OP.PING, { n: 1 }));
+  assert.deepEqual(frames, [], 'nothing after it is read');
+  assert.equal(invalid, 1);
+});
+
+test('client: a socket made by another user is skipped, and a huge frame drops the connection', async () => {
+  const net = fakeNet('/run/discord-ipc-0');
+  const timers = fakeTimers();
+  const owners = { '/run/discord-ipc-0': 1001, '/run/discord-ipc-1': 1000 };
+  const fs = { statSync: (file) => { if (!(file in owners)) throw new Error('ENOENT'); return { uid: owners[file] }; } };
+  const client = createDiscordClient({ net, fs, uid: 1000, platform: 'linux', env: { XDG_RUNTIME_DIR: '/run' }, timers, now: timers.now });
+  client.configure({ enabled: true });
+  await tick();
+  // discord-ipc-0 belongs to user 1001: never connected to. Only this user's socket is tried.
+  assert.deepEqual(net.sockets.map((s) => s.path), ['/run/discord-ipc-1']);
+
+  owners['/run/discord-ipc-0'] = 1000;
+  client.configure({ enabled: false });
+  client.configure({ enabled: true });
+  await tick();
+  const socket = net.sockets.find((s) => s.path === '/run/discord-ipc-0');
+  assert.ok(socket);
+  const header = new Uint8Array(8);
+  new DataView(header.buffer).setInt32(4, 0x7fffffff, true);
+  socket.emit('data', header);
+  assert.equal(socket.destroyed, true);
 });
