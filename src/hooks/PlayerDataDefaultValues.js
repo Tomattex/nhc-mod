@@ -110,16 +110,18 @@ export default {
       hockeyOutside: { image: "default", custom: null, scale: 2 },
     },
     // Room list: column it is sorted by (name, players, distance), direction, the distance filter in
-    // km (0 = no limit), the password/full/empty filters ("all", "only" or "hide" those rooms), the
-    // countries shown (flag codes, [] = all) and the list shown: "all", "favorites" or "recent"
-    // (see src/features/rooms/roomListView.js; favorites and visits are not per profile: savedRooms.js).
+    // km (0 = no limit), the "Show locked/full/empty" toggles (true shows the rooms with a password,
+    // the full ones, the empty ones; older profiles have "all", "only" or "hide", read by
+    // showsRooms), the countries shown (flag codes, [] = all) and the list shown: "all",
+    // "favorites" or "recent" (see src/features/rooms/roomListView.js; favorites and visits are not
+    // per profile: savedRooms.js).
     roomList: {
       sortBy: "distance",
       descending: false,
       maxDistance: 0,
-      password: "all",
-      full: "all",
-      empty: "all",
+      password: true,
+      full: true,
+      empty: true,
       flags: [],
       view: "all",
     },
