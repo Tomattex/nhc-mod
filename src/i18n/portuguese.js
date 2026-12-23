@@ -480,7 +480,7 @@ export default {
   "Player leaves": "Jogador sai",
   "Crowd": "Torcida",
   "When someone mentions you in the chat (@your_name)": "Quando alguém menciona você no chat (@seu_nome)",
-  "Crowd ambience during games: louder near the goals, cheers on goals": "Som da torcida durante os jogos: mais alto perto dos gols, festa a cada gol",
+  "Crowd ambience during games: silent in midfield, louder as the ball nears a goal, cheers on goals": "Som da torcida durante os jogos: em silêncio no meio de campo, mais alto quando a bola chega perto de um gol, festa a cada gol",
   "Custom file": "Arquivo próprio",
   "Default": "Padrão",
   "Stop": "Parar",

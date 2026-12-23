@@ -480,7 +480,7 @@ export default {
   "Player leaves": "Se va un jugador",
   "Crowd": "Público",
   "When someone mentions you in the chat (@your_name)": "Cuando alguien te menciona en el chat (@tu_nombre)",
-  "Crowd ambience during games: louder near the goals, cheers on goals": "Ambiente del público durante los partidos: más fuerte cerca de los arcos, festejos en los goles",
+  "Crowd ambience during games: silent in midfield, louder as the ball nears a goal, cheers on goals": "Ambiente del público durante los partidos: en silencio en el medio de la cancha, sube cuando la pelota se acerca a un arco, festejos en los goles",
   "Custom file": "Archivo propio",
   "Default": "Predeterminado",
   "Stop": "Detener",

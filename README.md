@@ -6,7 +6,7 @@ A custom desktop client for [HaxBall](https://www.haxball.com/) built with React
 
 - **Window and Renderer Resolutions** — Pick the window size, and separately the resolution the game is drawn at: the game is stretched to fill the screen while menus stay sharp (common sizes, your screen's own, `resolutions.json` or a custom WxH, in **Settings → Display**). The client never changes your monitor's display mode
 - **Unlocked FPS** — Bypass browser frame rate limits
-- **Sound Settings** — Turn each game sound on or off, set its volume, and replace it with your own sound file; HaxBall-like crowd ambience during games
+- **Sound Settings** — Turn each game sound on or off, set its volume, and replace it with your own sound file; crowd ambience that follows the play (silent at the kick-off and in midfield, louder as the ball nears a goal, a cheer on goals)
 - **Theming System** — Choose from 3 built-in themes (Classic, Midnight, Emerald) or create your own with a visual editor
 - **Theme Import/Export** — Share custom themes as JSON files
 - **Kits Manager** — Save team kits (`/colors`), preview them as the game draws players, share them as `/colors` commands or JSON, and put them on a team in your rooms (**Kits** button in the room view, or `/kits`)

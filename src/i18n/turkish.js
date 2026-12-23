@@ -480,7 +480,7 @@ export default {
   "Player leaves": "Oyuncu çıkışı",
   "Crowd": "Seyirci",
   "When someone mentions you in the chat (@your_name)": "Biri sohbette seni andığında (@nickin)",
-  "Crowd ambience during games: louder near the goals, cheers on goals": "Maç sırasında seyirci atmosferi: kalelere yaklaştıkça yükselir, gollerde tezahürat",
+  "Crowd ambience during games: silent in midfield, louder as the ball nears a goal, cheers on goals": "Maç sırasında seyirci atmosferi: orta sahada sessiz, top kaleye yaklaştıkça yükselir, gollerde tezahürat",
   "Custom file": "Özel dosya",
   "Default": "Varsayılan",
   "Stop": "Durdur",
