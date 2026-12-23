@@ -47,6 +47,27 @@ const readJson = (file) => {
   }
 };
 
+// The player's home folder holds their user name: the files they may send (logs, crash reports,
+// debug reports) say "~" instead. Also in JSON (doubled backslashes) and with forward slashes.
+export function hideHome(text, home = safeHomedir(), caseInsensitive = process.platform === "win32") {
+  if (typeof text !== "string" || !home || home.length < 3) return text;
+  const forms = new Set([home, home.replace(/\\/g, "/"), home.replace(/\\/g, "\\\\")]);
+  for (const form of forms) {
+    // Only the whole folder name: C:\Users\Ana must not cut C:\Users\Anabel.
+    const escaped = form.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    text = text.replace(new RegExp(`${escaped}(?=[\\\\/"'\\s]|$)`, caseInsensitive ? "gim" : "gm"), "~");
+  }
+  return text;
+}
+
+function safeHomedir() {
+  try {
+    return os.homedir();
+  } catch {
+    return "";
+  }
+}
+
 // Written whole or not at all: a crash in the middle of writing leaves the old file.
 function writeJson(file, value) {
   const text = JSON.stringify(value, null, 2);
@@ -262,7 +283,7 @@ export function createDebugSession({ userDataDir, appVersion, argv = [], version
     urgentTimer = false;
     lastFlush = now();
     if (!pending.length || fd == null) return;
-    const text = `${pending.join("\n")}\n`;
+    const text = hideHome(`${pending.join("\n")}\n`);
     pending = [];
     try {
       fs.writeSync(fd, text);
@@ -378,9 +399,9 @@ export function createDebugSession({ userDataDir, appVersion, argv = [], version
       }
       const text = crashReportText({ title, time, run, error, componentStack, dumps: described, system: runSystem, info: runInfo, tail: tail ?? [], debugMode: runDebugMode });
       const file = path.join(dir, "report.txt");
-      fs.writeFileSync(file, text);
+      fs.writeFileSync(file, hideHome(text));
       const meta = { id: name, kind, title, time, error: error?.split("\n")[0] ?? null, dumps: described.map((d) => `${d.name}: ${d.description}`) };
-      writeJson(path.join(dir, "meta.json"), meta);
+      writeJson(path.join(dir, "meta.json"), JSON.parse(hideHome(JSON.stringify(meta))));
       prune(dirs.crashes, KEEP_CRASHES, () => true);
       return { ...meta, dir, file };
     } catch (e) {
@@ -574,7 +595,7 @@ export function createDebugSession({ userDataDir, appVersion, argv = [], version
         ...describeRun(system, info),
         extraText ? `\n${extraText}` : "",
       ].join("\n");
-      zip.addFile("system.txt", Buffer.from(systemText, "utf8"));
+      zip.addFile("system.txt", Buffer.from(hideHome(systemText), "utf8"));
       const add = (zipPath, file) => {
         try {
           zip.addFile(zipPath, readCapped(file, MAX_ZIPPED_LOG));
